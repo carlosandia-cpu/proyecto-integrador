@@ -1,13 +1,11 @@
-
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Actividades from "./Actividades";
 import Concursos from "./Concursos";
+import Kairos from "./Kairos";
+import PerfilAcademico from "./PerfilAcademico";
 import "./App.css";
 
 const API = "http://localhost:8081";
-
-// Cuenta de demostración utilizada en nuestras pruebas.
-// Pendiente: obtener este ID automáticamente del backend.
 
 const modulos = [
   {
@@ -33,16 +31,18 @@ const modulos = [
     boton: "Ver concursos",
   },
   {
+    icono: "🤖",
+    titulo: "Kairos IA",
+    descripcion: "Consulta tus dudas con tu tutor educativo inteligente.",
+    area: "KAIROS",
+    boton: "Hablar con Kairos",
+  },
+  {
     icono: "📊",
     titulo: "Mis resultados",
     descripcion: "Consulta tu rendimiento académico.",
-    area: null,
-  },
-  {
-    icono: "🎯",
-    titulo: "Mi diagnóstico",
-    descripcion: "Descubre tus avances y áreas por reforzar.",
-    area: null,
+    area: "PERFIL",
+    boton: "Ver mi perfil",
   },
 ];
 
@@ -59,6 +59,37 @@ function crearBasicAuth(correo, clave) {
   return `Basic ${btoa(texto)}`;
 }
 
+// Navegacion disponible tambien dentro de cada modulo.
+const destinosEstudiante = [
+  { id: null, etiqueta: "🏠 Inicio" },
+  { id: "MAT", etiqueta: "📐 Matemáticas" },
+  { id: "LECT", etiqueta: "📖 Lectura" },
+  { id: "CONCURSOS", etiqueta: "🏆 Concursos" },
+  { id: "PERFIL", etiqueta: "📊 Mi perfil" },
+  { id: "KAIROS", etiqueta: "🤖 Kairos" },
+];
+
+function BarraNavegacionModulos({ actual, navegar }) {
+  return (
+    <nav className="navegacion-modulos" aria-label="Cambiar de módulo">
+      <span className="navegacion-modulos-titulo">Ir a:</span>
+      <div className="navegacion-modulos-enlaces">
+        {destinosEstudiante.map((destino) => (
+          <button
+            type="button"
+            key={destino.id ?? "INICIO"}
+            aria-current={actual === destino.id ? "page" : undefined}
+            className={"navegacion-modulos-enlace" + (actual === destino.id ? " seleccionado" : "")}
+            onClick={() => navegar(destino.id)}
+          >
+            {destino.etiqueta}
+          </button>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
 function App() {
   const [correo, setCorreo] = useState("");
   const [clave, setClave] = useState("");
@@ -66,50 +97,8 @@ function App() {
   const [usuario, setUsuario] = useState(null);
   const [autorizacion, setAutorizacion] = useState("");
   const [vista, setVista] = useState(null);
-
-  const [areas, setAreas] = useState([]);
-  const [cargandoAreas, setCargandoAreas] = useState(true);
-  const [errorAreas, setErrorAreas] = useState("");
-
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
-
-  // Obtener áreas educativas desde Spring Boot.
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function cargarAreas() {
-      try {
-        const respuesta = await fetch(
-          `${API}/api/areas`,
-          { signal: controller.signal }
-        );
-
-        if (!respuesta.ok) {
-          throw new Error(
-            "No se pudieron cargar las áreas educativas."
-          );
-        }
-
-        const datos = await respuesta.json();
-        setAreas(datos);
-      } catch (err) {
-        if (err.name !== "AbortError") {
-          setErrorAreas(
-            "No se pudieron cargar las áreas educativas."
-          );
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setCargandoAreas(false);
-        }
-      }
-    }
-
-    cargarAreas();
-
-    return () => controller.abort();
-  }, []);
 
   // Iniciar sesión con la autenticación de Spring Boot.
   async function iniciarSesion(evento) {
@@ -191,32 +180,61 @@ function App() {
     setError("");
   }
 
-  // Rutas del estudiante.
-  if (
-    usuario &&
-    usuario.rol === "ESTUDIANTE" &&
-    vista
-  ) {
-    // Módulo de concursos.
-    if (vista === "CONCURSOS") {
-      return (
+  // Navegar directamente entre modulos sin pasar por el dashboard.
+  function navegarA(destino) {
+    if (destino === vista) return;
+    // Los temporizadores de concursos son controlados por el servidor.
+    // Salir de una pregunta no congela ni reinicia su tiempo.
+    setVista(destino);
+    window.scrollTo(0, 0);
+  }
+
+  // La barra de navegación está disponible en TODAS las vistas del estudiante.
+  if (usuario?.rol === "ESTUDIANTE" && vista) {
+    let contenido = null;
+
+    if (vista === "PERFIL") {
+      contenido = (
+        <PerfilAcademico
+          usuario={usuario}
+          autorizacion={autorizacion}
+          volver={() => navegarA(null)}
+          abrirKairos={() => navegarA("KAIROS")}
+        />
+      );
+    } else if (vista === "KAIROS") {
+      contenido = (
+        <Kairos
+          autorizacion={autorizacion}
+          nombre={usuario.nombre}
+          volver={() => navegarA(null)}
+        />
+      );
+    } else if (vista === "CONCURSOS") {
+      contenido = (
         <Concursos
           idEstudiante={usuario.idEstudiante}
           autorizacion={autorizacion}
-          volver={() => setVista(null)}
+          volver={() => navegarA(null)}
         />
       );
-    }
-
-    // Actividades de Matemáticas y Comprensión lectora.
-    if (vista === "MAT" || vista === "LECT") {
-      return (
+    } else if (vista === "MAT" || vista === "LECT") {
+      contenido = (
         <Actividades
           area={vista}
           idEstudiante={usuario.idEstudiante}
           autorizacion={autorizacion}
-         volver={() => setVista(null)}
+          volver={() => navegarA(null)}
         />
+      );
+    }
+
+    if (contenido) {
+      return (
+        <div className="vista-con-navegacion">
+          <BarraNavegacionModulos actual={vista} navegar={navegarA} />
+          {contenido}
+        </div>
       );
     }
   }
@@ -316,17 +334,23 @@ function App() {
           🎓 SmartIA 2.0
         </div>
 
-        <div className="sidebar-menu">
-          <div className="menu-activo">
+        <nav className="sidebar-menu" aria-label="Navegación principal">
+          <button type="button" className="menu-activo" onClick={() => setVista(null)}>
             🏠 Inicio
-          </div>
-
-          <div className="menu-info">
-            {esDocente
-              ? "Panel docente"
-              : "Panel estudiante"}
-          </div>
-        </div>
+          </button>
+          {!esDocente && (
+            <>
+              <div className="menu-info">APRENDIZAJE</div>
+              <button type="button" className="menu-enlace" onClick={() => setVista("MAT")}>📐 Matemáticas</button>
+              <button type="button" className="menu-enlace" onClick={() => setVista("LECT")}>📖 Comprensión lectora</button>
+              <button type="button" className="menu-enlace" onClick={() => setVista("CONCURSOS")}>🏆 Concursos</button>
+              <div className="menu-info">MI ESPACIO</div>
+              <button type="button" className="menu-enlace" onClick={() => setVista("PERFIL")}>📊 Mi perfil académico</button>
+              <button type="button" className="menu-enlace" onClick={() => setVista("KAIROS")}>🤖 Kairos IA</button>
+            </>
+          )}
+          {esDocente && <p className="menu-info">Panel docente · Funciones en desarrollo</p>}
+        </nav>
 
         <div className="sidebar-pie">
           Plataforma educativa inteligente
@@ -380,7 +404,7 @@ function App() {
 
           {/* PERFIL */}
           <section className="seccion">
-            <h2>Mi perfil</h2>
+            <h2>Mi cuenta</h2>
 
             <div className="perfil-card">
               <div className="avatar">
@@ -401,6 +425,9 @@ function App() {
                   {usuario.rol}
                 </span>
               </div>
+              {!esDocente && (
+                <button type="button" className="perfil-abrir" onClick={() => setVista("PERFIL")}>Ver perfil académico →</button>
+              )}
             </div>
           </section>
 
@@ -409,12 +436,11 @@ function App() {
             <>
               <section className="seccion">
                 <h2>
-                  Mis módulos de aprendizaje
+                  Explora SmartIA
                 </h2>
 
                 <p className="seccion-descripcion">
-                  Explora las herramientas disponibles
-                  en SmartIA.
+                  Elige una actividad, consulta tus resultados o estudia con Kairos.
                 </p>
 
                 <div className="modulos-grid">
@@ -454,56 +480,6 @@ function App() {
                 </div>
               </section>
 
-              {/* ÁREAS REALES DE MARIA DB */}
-              <section className="seccion">
-                <h2>
-                  Áreas educativas
-                </h2>
-
-                <p className="seccion-descripcion">
-                  Información obtenida desde nuestra API.
-                </p>
-
-                {cargandoAreas && (
-                  <p>Cargando áreas...</p>
-                )}
-
-                {errorAreas && (
-                  <div className="mensaje-error">
-                    {errorAreas}
-                  </div>
-                )}
-
-                {!cargandoAreas &&
-                  !errorAreas && (
-                    <div className="areas-grid">
-                      {areas.map((area) => (
-                        <article
-                          className="area-card"
-                          key={area.idArea}
-                        >
-                          <h3>
-                            {area.nombre}
-                          </h3>
-
-                          <p>
-                            Código: {area.codigo}
-                          </p>
-
-                          <span>
-                            Área disponible
-                          </span>
-                        </article>
-                      ))}
-
-                      {areas.length === 0 && (
-                        <p>
-                          No hay áreas registradas.
-                        </p>
-                      )}
-                    </div>
-                  )}
-              </section>
             </>
           ) : (
             // DASHBOARD DEL DOCENTE
