@@ -1,0 +1,2 @@
+ALTER TABLE concursos ADD COLUMN IF NOT EXISTS tiempo_pregunta_segundos SMALLINT UNSIGNED NULL;
+ALTER TABLE concursos ADD COLUMN IF NOT EXISTS contenido_lectura TEXT NULL;
