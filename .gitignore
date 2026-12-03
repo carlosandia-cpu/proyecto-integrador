@@ -1,0 +1,36 @@
+﻿# Dependencias y compilados
+node_modules/
+dist/
+target/
+build/
+.venv/
+venv/
+.gradle/
+.kotlin/
+__pycache__/
+*.pyc
+
+# Configuracion local
+.idea/
+.vscode/
+local.properties
+application-local.properties
+
+# Credenciales
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Archivos temporales y datos locales
+*.log
+*.tmp
+*.bak
+*.sqlite3
+*.zip
+*.apk
+database/smartia_v2*.sql
