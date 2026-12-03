@@ -1,29 +1,29 @@
 /* CSS exclusivo del chat de Kairos: sin alterar los demás módulos */
-.kairos-pagina { min-height: 100vh; background: #f3f6fd; color: #192951; }
-.kairos-barra { min-height: 76px; background: #192b59; color: white; display: flex; align-items: center; justify-content: space-between; padding: 15px max(25px, calc((100vw - 1150px) / 2)); gap: 20px; }
+.kairos-pagina { min-height: 100vh; background: var(--sm-bg-f7f4ee,#f8f5ef); color: var(--sm-fg-342f2a,#211c38); }
+.kairos-barra { min-height: 76px; background: var(--sm-bg-342f2a,#211c38); color: white; display: flex; align-items: center; justify-content: space-between; padding: 15px max(25px, calc((100vw - 1150px) / 2)); gap: 20px; }
 .kairos-barra strong { font-size: 18px; }
-.kairos-volver { border: none; border-radius: 10px; padding: 12px 20px; background: white; color: #1b2d60; cursor: pointer; font-size: 15px; }
+.kairos-volver { border: none; border-radius: 10px; padding: 12px 20px; background: var(--sm-bg-white,white); color: var(--sm-fg-342f2a,#211c38); cursor: pointer; font-size: 15px; }
 .kairos-contenedor { width: min(100% - 36px, 950px); margin: 34px auto; }
 .kairos-encabezado { margin-bottom: 22px; }
-.kairos-etiqueta { color: #405bd1; font-size: 12px; font-weight: 800; letter-spacing: 2px; }
+.kairos-etiqueta { color: var(--sm-fg-966043,#43358c); font-size: 12px; font-weight: 800; letter-spacing: 2px; }
 .kairos-encabezado h1 { font-size: clamp(32px, 4vw, 42px); margin: 8px 0; }
-.kairos-encabezado p { color: #5d6e8e; font-size: 17px; margin: 0; }
-.kairos-panel { background: white; border: 1px solid #dfe5f0; border-radius: 18px; overflow: hidden; box-shadow: 0 8px 25px #192b5909; }
+.kairos-encabezado p { color: var(--sm-fg-756c62,#615c73); font-size: 17px; margin: 0; }
+.kairos-panel { background: var(--sm-bg-white,white); border: 1px solid var(--sm-line-e9e2d8,#ded9e8); border-radius: 18px; overflow: hidden; box-shadow: 0 8px 25px #43358c09; }
 .kairos-conversacion { min-height: 350px; height: min(57vh, 550px); overflow-y: auto; padding: 25px; display: flex; flex-direction: column; gap: 20px; }
 .kairos-bienvenida { margin: auto; text-align: center; max-width: 600px; }
 .kairos-bot-icono { font-size: 45px; }
 .kairos-bienvenida h2 { margin: 10px 0; font-size: 25px; }
-.kairos-bienvenida p { color: #687790; }
+.kairos-bienvenida p { color: var(--sm-fg-756c62,#615c73); }
 .kairos-ejemplos { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 25px; }
-.kairos-ejemplos button { border: 1px solid #d6dff3; background: #f4f6fd; border-radius: 10px; padding: 12px; font-size: 14px; color: #2b43a9; cursor: pointer; }
-.kairos-ejemplos button:hover { border-color: #405bd1; }
+.kairos-ejemplos button { border: 1px solid var(--sm-line-e9e2d8,#ded9e8); background: var(--sm-bg-f7f4ee,#f8f5ef); border-radius: 10px; padding: 12px; font-size: 14px; color: var(--sm-fg-966043,#43358c); cursor: pointer; }
+.kairos-ejemplos button:hover { border-color: var(--sm-line-966043,#43358c); }
 .kairos-mensaje { max-width: min(86%, 720px); display: flex; flex-direction: column; gap: 6px; }
 .kairos-mio { align-self: flex-end; }
 .kairos-ia { align-self: flex-start; }
-.kairos-autor { font-size: 13px; font-weight: 700; color: #55678d; }
+.kairos-autor { font-size: 13px; font-weight: 700; color: var(--sm-fg-756c62,#615c73); }
 .kairos-mio .kairos-autor { text-align: right; }
-.kairos-texto { overflow-wrap: anywhere; line-height: 1.65; background: #f0f3fa; padding: 14px 18px; border-radius: 14px; font-size: 15px; }
-.kairos-mio .kairos-texto { background: #3755d6; color: white; white-space: pre-wrap; }
+.kairos-texto { overflow-wrap: anywhere; line-height: 1.65; background: var(--sm-bg-f7f4ee,#f8f5ef); padding: 14px 18px; border-radius: 14px; font-size: 15px; }
+.kairos-mio .kairos-texto { background: var(--sm-bg-966043,#43358c); color: white; white-space: pre-wrap; }
 /* Markdown legible en respuestas de Gemini */
 .kairos-ia .kairos-texto p { margin: 0 0 12px; }
 .kairos-ia .kairos-texto p:last-child { margin-bottom: 0; }
@@ -35,24 +35,92 @@
 .kairos-ia .kairos-texto li { margin-bottom: 6px; }
 .kairos-ia .kairos-texto li p { margin: 0; }
 .kairos-ia .kairos-texto strong { font-weight: 750; }
-.kairos-ia .kairos-texto code { white-space: pre-wrap; background: #e0e7f5; border-radius: 4px; padding: 1px 5px; }
-.kairos-ia .kairos-texto pre { overflow-x: auto; background: #e0e7f5; border-radius: 8px; padding: 12px; }
+.kairos-ia .kairos-texto code { white-space: pre-wrap; background: var(--sm-bg-e9e2d8,#ded9e8); border-radius: 4px; padding: 1px 5px; }
+.kairos-ia .kairos-texto pre { overflow-x: auto; background: var(--sm-bg-e9e2d8,#ded9e8); border-radius: 8px; padding: 12px; }
 .kairos-ia .kairos-texto pre code { padding: 0; background: transparent; }
-.kairos-ia .kairos-texto a { color: #2454ae; text-decoration: underline; }
-.kairos-error { background: #fff4ed; color: #994700; border-top: 1px solid #f1d6bf; padding: 14px 24px; font-size: 14px; }
-.kairos-reintentar { align-self: flex-end; background: white; color: #3150bf; border: 1px solid #cbd8fa; border-radius: 9px; padding: 7px 11px; cursor: pointer; }
+.kairos-ia .kairos-texto a { color: var(--sm-fg-966043,#43358c); text-decoration: underline; }
+.kairos-error { background: var(--sm-bg-fff4ed,#fff0de); color: var(--sm-fg-994700,#805018); border-top: 1px solid var(--sm-line-f1d6bf,#e6c69e); padding: 14px 24px; font-size: 14px; }
+.kairos-reintentar { align-self: flex-end; background: var(--sm-bg-white,white); color: var(--sm-fg-966043,#43358c); border: 1px solid var(--sm-line-e9e2d8,#ded9e8); border-radius: 9px; padding: 7px 11px; cursor: pointer; }
 .kairos-reintentar:disabled { opacity: .5; cursor: not-allowed; }
-.kairos-form { padding: 18px 24px 22px; border-top: 1px solid #e4e9f3; }
+.kairos-form { padding: 18px 24px 22px; border-top: 1px solid var(--sm-line-e9e2d8,#ded9e8); }
 .kairos-form label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 9px; }
 .kairos-form-fila { display: flex; gap: 12px; align-items: stretch; }
-.kairos-form textarea { min-width: 0; flex: 1; box-sizing: border-box; resize: vertical; border: 1px solid #cad5eb; border-radius: 10px; padding: 12px 14px; font: inherit; color: #1c2f58; }
-.kairos-form textarea:focus { outline: 2px solid #98b0fa; outline-offset: 1px; }
-.kairos-form-fila button { border: none; border-radius: 10px; background: #3755d6; color: white; font-weight: 700; padding: 0 22px; cursor: pointer; }
+.kairos-form textarea { min-width: 0; flex: 1; box-sizing: border-box; resize: vertical; border: 1px solid var(--sm-line-e9e2d8,#ded9e8); border-radius: 10px; padding: 12px 14px; font: inherit; color: var(--sm-fg-342f2a,#211c38); }
+.kairos-form textarea:focus { outline: 2px solid var(--sm-line-c7b7a7,#9889b9); outline-offset: 1px; }
+.kairos-form-fila button { border: none; border-radius: 10px; background: var(--sm-bg-966043,#43358c); color: white; font-weight: 700; padding: 0 22px; cursor: pointer; }
 .kairos-form-fila button:disabled { opacity: .55; cursor: not-allowed; }
-.kairos-form small { color: #7b86a0; display: block; margin-top: 9px; font-size: 12px; }
+.kairos-form small { color: var(--sm-fg-756c62,#615c73); display: block; margin-top: 9px; font-size: 12px; }
 @media (max-width: 620px) { .kairos-barra { padding: 12px 16px; } .kairos-volver { padding: 10px 12px; font-size: 13px; } .kairos-contenedor { width: min(100% - 20px, 950px); margin: 20px auto; } .kairos-conversacion { padding: 16px; min-height: 290px; } .kairos-mensaje { max-width: 96%; } .kairos-form { padding: 14px; } .kairos-form-fila { flex-direction: column; } .kairos-form-fila button { padding: 12px; } }
 
 /* Kairos: ecuaciones de bloque renderizadas con KaTeX */
 .kairos-ia .kairos-texto .katex-display { overflow-x: auto; overflow-y: hidden; max-width: 100%; padding: 8px 0; }
 .kairos-ia .kairos-texto .katex { font-size: 1.08em; }
 .kairos-ia .kairos-texto .katex-display > .katex { white-space: nowrap; }
+/* Historial privado de Kairos (SmartIA 2.0) */
+.kairos-contenedor.kairos-historial-layout { max-width:1480px; display:grid; grid-template-columns:270px minmax(0,1fr); align-items:start; gap:22px; }
+.kairos-zona-chat {min-width:0;}
+.kairos-lista {background:var(--sm-bg-white,white);border:1px solid var(--sm-line-e9e2d8,#ded9e8);border-radius:18px;padding:16px;margin-top:12px; min-height:320px;}
+.kairos-lista-cabeza {display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.kairos-lista-cabeza button {border:0;background:var(--sm-bg-966043,#43358c);color:white;border-radius:9px;padding:9px 11px;font-weight:700;cursor:pointer;white-space:nowrap;}
+.kairos-lista p {font-size:12px;color:var(--sm-fg-756c62,#615c73);line-height:1.5;}
+.kairos-historial-item {display:flex;gap:6px;align-items:center;background:var(--sm-bg-f7f4ee,#f8f5ef);border:1px solid var(--sm-line-e9e2d8,#ded9e8);border-radius:10px;margin:8px 0;padding:4px;}
+.kairos-historial-activo {background:var(--sm-bg-f7f4ee,#f8f5ef);border-color:var(--sm-line-c7b7a7,#9889b9);}
+.kairos-abrir-chat {font:inherit;flex:1;text-align:left;border:none;background:none;color:var(--sm-fg-342f2a,#211c38);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:11px 7px;cursor:pointer;}
+.kairos-borrar-chat {font:inherit;background:transparent;color:var(--sm-fg-8b3b50,#a33130);border:0;cursor:pointer;padding:7px;}
+.kairos-lista-vacia {padding:12px;color:var(--sm-fg-756c62,#615c73);}
+@media(max-width:950px) {.kairos-contenedor.kairos-historial-layout{grid-template-columns:1fr;}.kairos-lista{margin:0;min-height:0;}.kairos-panel{min-height:520px;}}
+
+/* Fase 2: interfaz de conversación */
+.kairos-encabezado h1,.kairos-autor {display:flex;align-items:center;gap:8px;}
+.kairos-mio .kairos-autor {justify-content:flex-end;}
+.kairos-autor .ui-icono {width:16px;height:16px;}
+.kairos-marca-icono,.kairos-bot-icono {display:grid;place-items:center;background:var(--salvia,#ebe5f8);color:var(--sm-ink,var(--oscuro,#211d50));width:48px;height:48px;border-radius:14px;flex-shrink:0;}
+.kairos-bot-icono {margin:auto;width:60px;height:60px;}
+.kairos-bot-icono .ui-icono,.kairos-marca-icono .ui-icono {width:30px;height:30px;}
+.kairos-sr {position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0;}
+.kairos-form {display:flex;flex-direction:column;gap:10px;background:var(--sm-bg-fffefa,#ffffff);}
+.kairos-form textarea {display:block;width:100%;min-height:72px;background:var(--sm-bg-white,white);}
+.kairos-herramientas {display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.kairos-herramientas small {margin:0;}
+.kairos-adjuntar,.kairos-enviar,.kairos-quitar,.kairos-dialog-acciones button {display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--linea,#ded9e8);border-radius:9px;padding:10px 13px;background:var(--sm-bg-fffefa,#ffffff);color:var(--acento,#43358c);font:inherit;font-size:14px;cursor:pointer;}
+.kairos-enviar,.kairos-dialog-acciones .kairos-dialog-eliminar {background:var(--sm-action,var(--acento,#43358c));color:white;border-color:transparent;font-weight:700;}
+.kairos-enviar {margin-left:auto;}
+.kairos-adjunto {display:flex;gap:12px;align-items:center;border:1px solid var(--linea,#ded9e8);background:var(--papel,#f8f5ef);padding:10px;border-radius:12px;max-width:100%;}
+.kairos-adjunto img {width:76px;height:76px;object-fit:contain;border-radius:8px;background:white;}
+.kairos-adjunto-info {flex:1;min-width:0;overflow-wrap:anywhere;font-size:13px;}
+.kairos-quitar {padding:0;width:34px;height:34px;font-size:22px;flex-shrink:0;}
+.kairos-form .kairos-consentimiento {display:flex;align-items:flex-start;gap:8px;font-size:12px;font-weight:400;margin:0;}
+.kairos-consentimiento input {width:auto;flex-shrink:0;accent-color:var(--acento,#43358c);}
+.kairos-dialog {width:min(460px,calc(100% - 32px));border:1px solid var(--linea,#ded9e8);border-radius:18px;background:var(--sm-bg-fffefa,#ffffff);color:var(--tinta,#211c38);padding:26px;box-shadow:0 20px 90px #0004;}
+.kairos-dialog::backdrop {background:#211d5099;}
+.kairos-dialog h2 {margin:14px 0 8px;font-size:22px;}
+.kairos-dialog p {color:var(--suave,#615c73);overflow-wrap:anywhere;line-height:1.6;}
+.kairos-dialog-icono {display:grid;place-items:center;width:44px;height:44px;background:var(--sm-bg-f4e6de,#e7dff6);color:var(--acento,#43358c);border-radius:10px;}
+.kairos-dialog-acciones {display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-top:20px;}
+.kairos-espera {display:inline-block;width:12px;height:12px;border:2px solid var(--sm-line-d9c6b6,#ded9e8);border-top-color:var(--acento,#43358c);border-radius:50%;animation:kairos-giro .8s linear infinite;vertical-align:middle;}
+@keyframes kairos-giro {to{transform:rotate(360deg);}}
+@media(prefers-reduced-motion:reduce){.kairos-espera{animation:none;}}
+@media(min-width:1200px){.smartia-vista[data-vista="KAIROS"] .kairos-conversacion {height:clamp(260px,calc(100dvh - 420px),620px);min-height:260px;}.kairos-lista {max-height:calc(100dvh - 160px);overflow:auto;}}
+@media(max-width:620px){.kairos-herramientas small{font-size:10px;}.kairos-adjunto img{width:56px;height:56px;}}
+
+/* Ajuste de fase 2: chat amplio y miniaturas del turno enviado. */
+.kairos-imagen-enviada {display:block;max-width:min(100%,280px);max-height:200px;width:auto;height:auto;object-fit:contain;border-radius:9px;background:#fff;margin:0 0 10px;}
+.kairos-mio .kairos-texto {min-width:0;}
+@media(min-width:1200px){
+  .smartia-vista[data-vista="KAIROS"] .kairos-contenedor.kairos-historial-layout {margin:0 auto;padding:14px 0;height:calc(100dvh - 72px);min-height:590px;box-sizing:border-box;align-items:stretch;}
+  .smartia-vista[data-vista="KAIROS"] .kairos-zona-chat {display:flex;flex-direction:column;min-height:0;}
+  .smartia-vista[data-vista="KAIROS"] .kairos-encabezado {margin-bottom:10px;flex-shrink:0;}
+  .smartia-vista[data-vista="KAIROS"] .kairos-encabezado h1 {font-size:28px;margin:4px 0;}
+  .smartia-vista[data-vista="KAIROS"] .kairos-marca-icono {width:34px;height:34px;border-radius:9px;}
+  .smartia-vista[data-vista="KAIROS"] .kairos-marca-icono .ui-icono {width:22px;height:22px;}
+  .smartia-vista[data-vista="KAIROS"] .kairos-encabezado p {font-size:13px;}
+  .smartia-vista[data-vista="KAIROS"] .kairos-panel {display:flex;flex-direction:column;flex:1;min-height:0;}
+  .smartia-vista[data-vista="KAIROS"] .kairos-conversacion {flex:1 1 auto;height:auto;min-height:140px;padding:18px 22px;}
+  .smartia-vista[data-vista="KAIROS"] .kairos-form {flex:0 0 auto;padding:10px 16px;gap:7px;}
+  .smartia-vista[data-vista="KAIROS"] .kairos-form textarea {min-height:54px;max-height:120px;}
+  .smartia-vista[data-vista="KAIROS"] .kairos-form > small {margin-top:0;}
+  .smartia-vista[data-vista="KAIROS"] .kairos-adjunto img {width:52px;height:52px;}
+  .smartia-vista[data-vista="KAIROS"] .kairos-adjunto {padding:6px 10px;}
+  .smartia-vista[data-vista="KAIROS"] .kairos-lista {margin:0;max-height:none;min-height:0;overflow:auto;}
+  .smartia-vista[data-vista="KAIROS"] .kairos-error {flex-shrink:0;padding:8px 16px;}
+}

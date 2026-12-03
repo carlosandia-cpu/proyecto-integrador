@@ -1,0 +1,143 @@
+/* SmartIA: paleta índigo y ámbar, modo oscuro. */
+html[data-tema="oscuro"] {
+  color-scheme: dark;
+  --papel:#18182b; --tinta:#faf7ff; --suave:#c7c0d4; --linea:#45405b; --acento:#f4ba55; --oscuro:#121329; --salvia:#302b49;
+  --sm-action:#514489; --sm-opcion-elegida:#514489; --linea-opcion:#45405b; --sm-selected:#514489; --sm-ink:#faf7ff;
+  --sm-bg-f7f4ee:#18182b;
+  --sm-fg-342f2a:#faf7ff;
+  --sm-bg-342f2a:#211d50;
+  --sm-bg-white:#25233a;
+  --sm-fg-966043:#f4ba55;
+  --sm-fg-756c62:#c7c0d4;
+  --sm-line-e9e2d8:#45405b;
+  --sm-bg-966043:#514489;
+  --sm-bg-e9e2d8:#302b49;
+  --sm-line-966043:#a297c9;
+  --sm-fg-74462e:#f4ba55;
+  --sm-bg-fee2e2:#492b29;
+  --sm-fg-b91c1c:#ffaaa3;
+  --sm-bg-fffefa:#25233a;
+  --sm-line-ded8ce:#45405b;
+  --sm-line-9c482c:#a297c9;
+  --sm-line-d8d4ca:#45405b;
+  --sm-line-c7b7a7:#a297c9;
+  --sm-bg-74462e:#514489;
+  --sm-fg-b42318:#ffaaa3;
+  --sm-line-fecaca:#8b4844;
+  --sm-bg-fff1f2:#492b29;
+  --sm-bg-fff3d6:#473a26;
+  --sm-fg-936100:#f4c58d;
+  --sm-bg-e5f7ed:#2a402e;
+  --sm-fg-147a49:#a9e6b4;
+  --sm-bg-fff:#25233a;
+  --sm-bg-fff7e6:#473a26;
+  --sm-fg-875c10:#f4c58d;
+  --sm-bg-f5f2eb:#302b49;
+  --sm-fg-594d42:#c7c0d4;
+  --sm-bg-e7eade:#302b49;
+  --sm-fg-9c482c:#f4ba55;
+  --sm-bg-f8f0df:#473a26;
+  --sm-line-e4d0a9:#81633a;
+  --sm-fg-66451f:#f4c58d;
+  --sm-bg-e6eadf:#302b49;
+  --sm-fg-344231:#f4ba55;
+  --sm-bg-7e3820:#514489;
+  --sm-fg-3c4733:#f4ba55;
+  --sm-bg-e8ecdc:#302b49;
+  --sm-fg-505b40:#f4ba55;
+  --sm-fg-59604e:#f4ba55;
+  --sm-bg-30382a:#514489;
+  --sm-fg-bac8a0:#f4ba55;
+  --sm-bg-e8dfd0:#514489;
+  --sm-bg-ece5d9:#302b49;
+  --sm-line-b7a38c:#a297c9;
+  --sm-bg-eee7db:#514489;
+  --sm-fg-86492e:#f4ba55;
+  --sm-fg-536044:#f4ba55;
+  --sm-bg-e8ecdf:#302b49;
+  --sm-line-d9b59e:#a297c9;
+  --sm-fg-572b1b:#f4ba55;
+  --sm-bg-414939:#514489;
+  --sm-fg-515b45:#f4ba55;
+  --sm-bg-efe9df:#302b49;
+  --sm-fg-653923:#f4ba55;
+  --sm-bg-eee9df:#302b49;
+  --sm-fg-5f564b:#c7c0d4;
+  --sm-line-f7f4ee:#45405b;
+  --sm-bg-e6f5ed:#2a402e;
+  --sm-fg-16643d:#a9e6b4;
+  --sm-bg-fff1ee:#492b29;
+  --sm-fg-9b3324:#ffaaa3;
+  --sm-fg-59654c:#f4ba55;
+  --sm-bg-eee9e0:#302b49;
+  --sm-fg-675949:#c7c0d4;
+  --sm-bg-e7ebdf:#302b49;
+  --sm-fg-405735:#f4ba55;
+  --sm-bg-f8edd9:#473a26;
+  --sm-fg-77561e:#f4c58d;
+  --sm-bg-fae6df:#492b29;
+  --sm-fg-8b3527:#ffaaa3;
+  --sm-fg-4c5b42:#f4ba55;
+  --sm-bg-f5eadb:#473a26;
+  --sm-fg-795020:#f4c58d;
+  --sm-fg-475b39:#f4ba55;
+  --sm-bg-e7e1d6:#45405b;
+  --sm-bg-fff8e8:#473a26;
+  --sm-fg-725022:#f4c58d;
+  --sm-line-c7beb1:#a297c9;
+  --sm-bg-fff4ed:#473a26;
+  --sm-fg-994700:#f4c58d;
+  --sm-line-f1d6bf:#81633a;
+  --sm-fg-8b3b50:#ffaaa3;
+  --sm-bg-f4e6de:#514489;
+  --sm-line-d9c6b6:#45405b;
+  --sm-line-a9a58d:#a297c9;
+  --sm-bg-fbf9f3:#302b49;
+  --sm-fg-48543c:#f4ba55;
+  --sm-line-d8b7ab:#8b4844;
+  --sm-fg-46523a:#f4ba55;
+  --sm-bg-eee5dc:#514489;
+  --sm-fg-805e4a:#c7c0d4;
+  --sm-bg-fdfefe:#25233a;
+  --sm-fg-a72a25:#ffaaa3;
+  --sm-line-f3bdbd:#8b4844;
+  --sm-bg-e7ebdc:#302b49;
+  --sm-fg-6b704f:#f4ba55;
+  --sm-line-bec8ae:#a297c9;
+  --sm-fg-293026:#f4ba55;
+  --sm-bg-e5e0d7:#45405b;
+  --sm-bg-f2e7dc:#514489;
+  --sm-bg-e7efdf:#2a402e;
+  --sm-fg-28472a:#a9e6b4;
+  --sm-bg-f9eae6:#492b29;
+  --sm-fg-843d30:#ffaaa3;
+  --sm-line-d9ddcc:#45405b;
+  --sm-bg-f1f3e9:#302b49;
+  --sm-line-e3b9aa:#8b4844;
+  --sm-bg-fff0ea:#492b29;
+  --sm-fg-8a3625:#ffaaa3;
+  --sm-bg-292d28:#211d50;
+  --sm-bg-e4efe4:#2a402e;
+  --sm-fg-245538:#a9e6b4;
+}
+html[data-tema="oscuro"] .refuerzo-guiado{--rf-text:var(--tinta);--rf-muted:var(--suave);--rf-paper:#25233a;--rf-bg:#302b49;--rf-line:var(--linea);--rf-accent:var(--acento)}
+html[data-tema="oscuro"] .kairos-modos button[aria-pressed=true]{background:var(--sm-selected);border-color:#a297c9;color:#fff}
+html[data-tema="oscuro"] .smartia-abrir-movil{color:var(--tinta)}
+html[data-tema="oscuro"] :is(input,textarea)::placeholder{color:#c7c0d4;opacity:1}
+html[data-tema="oscuro"] input::file-selector-button{background:#302b49;color:var(--tinta);border:1px solid var(--linea);border-radius:6px;padding:6px 10px}
+html[data-tema="oscuro"] dialog{color:var(--tinta)}
+html[data-tema="oscuro"] .actividad-barra>div,html[data-tema="oscuro"] .perfil-academico-progreso span{background:var(--acento)}
+.smartia-tema{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;border:1px solid var(--linea);border-radius:8px;background:transparent;color:var(--tinta);padding:8px 11px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.smartia-tema:hover{background:var(--salvia)}.smartia-tema svg{width:18px;height:18px;flex:none}.smartia-tema-login{position:fixed;z-index:4;top:14px;right:18px;background:var(--papel);border-radius:10px;padding:4px;box-shadow:0 2px 8px #0001}
+.bienvenida .hero-geometria{width:150px;height:150px;display:block;color:var(--sm-fg-bac8a0,#b4a4e5)}
+@media(max-width:750px){.smartia-tema-login{top:10px;right:10px}.smartia-tema-login .smartia-tema{background:var(--papel)}.smartia-tema{padding:7px 9px}.smartia-cuenta .smartia-tema span{display:none}}
+@media(max-width:440px){.smartia-tema-login{position:absolute}.login-panel .marca{padding-top:65px}}
+html[data-tema="oscuro"] .concurso-opcion,html[data-tema="oscuro"] .actividad-cuestionario button[style*="--sm-opcion-elegida"],html[data-tema="oscuro"] .actividad-cuestionario button[style*="--sm-bg-white"]{color:var(--tinta)}
+html[data-tema="oscuro"] .actividad-cuestionario .actividad-primario{color:#fff}
+html[data-tema="oscuro"] .concurso-cuestionario button[style*="--sm-action"]{color:#fff}
+html[data-tema="oscuro"] .kairos-form textarea{color:var(--tinta)}
+
+html[data-tema="oscuro"] .rf-progreso span,html[data-tema="oscuro"] .form-alumno .ev-progreso>div{background:var(--acento)}
+
+/* Navegación: índigo en claro, ámbar en oscuro. */
+html[data-tema="oscuro"] .smartia-enlace.activo,html[data-tema="oscuro"] .menu-activo,html[data-tema="oscuro"] .navegacion-modulos-enlace.seleccionado{background:#f4ba55;color:#211c38;border-color:#f4ba55}

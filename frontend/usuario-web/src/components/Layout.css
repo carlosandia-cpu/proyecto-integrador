@@ -1,0 +1,67 @@
+/* Contenedor compartido. No modifica la sesión ni las API. */
+.smartia-layout {display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100dvh;background:var(--papel,#f8f5ef);color:var(--tinta,#211c38);align-items:start;}
+.smartia-layout.smartia-plegado {grid-template-columns:78px minmax(0,1fr);}
+.smartia-sidebar {position:sticky;top:0;height:100dvh;min-width:0;display:flex;flex-direction:column;gap:24px;background:var(--oscuro,#211d50);color:#fff;padding:24px 16px;overflow-y:auto;}
+.smartia-marca {display:flex;align-items:center;gap:10px;min-height:44px;}
+.smartia-marca .marca-monograma {flex-shrink:0;}
+.smartia-nombre {font-size:23px;font-weight:700;letter-spacing:-.6px;}
+.smartia-plegar,.smartia-cerrar-movil,.smartia-abrir-movil {background:transparent;border:1px solid #9288a7;color:inherit;border-radius:8px;width:32px;height:34px;flex-shrink:0;font-size:23px;line-height:1;}
+.smartia-plegar {margin-left:auto;}
+.smartia-menu {display:flex;flex-direction:column;gap:5px;flex:1;}
+.smartia-grupo {padding:18px 10px 7px;text-transform:uppercase;letter-spacing:1.6px;font-size:10px;color:#ded5f2;}
+.smartia-enlace {display:flex;align-items:center;gap:11px;width:100%;min-height:46px;text-align:left;background:transparent;color:#f8f5ef;border:0;border-radius:9px;padding:11px 12px;font-size:13px;line-height:1.4;}
+.smartia-enlace:hover {background:var(--sm-bg-414939,#423969);}
+.smartia-enlace.activo {background:#514489;color:#fff;font-weight:700;}
+.smartia-sidebar-pie {border-top:1px solid #423969;padding:15px 4px 0;color:#ded5f2;font-size:12px;}
+.smartia-plegado .smartia-nombre,.smartia-plegado .smartia-enlace span,.smartia-plegado .smartia-grupo,.smartia-plegado .smartia-sidebar-pie {display:none;}
+.smartia-plegado .smartia-marca {flex-direction:column;}
+.smartia-plegado .smartia-plegar {margin:auto;}
+.smartia-plegado .smartia-enlace {justify-content:center;padding:10px 0;}
+.smartia-cuerpo,.smartia-contenido,.smartia-vista {min-width:0;}
+.smartia-topbar {display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:72px;padding:14px clamp(16px,3vw,36px);background:var(--sm-bg-fffefa,#ffffff);border-bottom:1px solid var(--linea,#ded9e8);}
+.smartia-ruta,.smartia-cuenta {display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap;}
+.smartia-ruta {font-size:14px;}
+.smartia-ruta > span {color:var(--suave,#615c73);}
+.smartia-avatar {display:grid;place-items:center;background:var(--salvia,#ebe5f8);color:var(--sm-fg-3c4733,#211d50);border-radius:50%;width:34px;height:34px;font-weight:700;flex-shrink:0;}
+.smartia-usuario {font-size:13px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.smartia-salir,.smartia-volver-local {border:1px solid var(--linea,#ded9e8);background:var(--sm-bg-fffefa,#ffffff);color:var(--acento,#43358c);border-radius:8px;padding:10px 13px;font-size:13px;font-weight:600;}
+.smartia-salir:hover,.smartia-volver-local:hover {background:var(--sm-bg-eee9df,#f0eaf8);}
+.smartia-abrir-movil,.smartia-cerrar-movil,.smartia-fondo-movil {display:none;}
+/* Ocultar únicamente encabezados redundantes del estudiante. El formulario oficial conserva su salida contextual. */
+.smartia-vista .actividad-pagina > .actividad-header,
+.smartia-vista .kairos-pagina > .kairos-barra,
+.smartia-vista .perfil-academico-pagina > .perfil-academico-barra,
+.smartia-vista[data-vista="ESCUELA"] .esc-page > .esc-header,
+.smartia-vista[data-vista="EVALUACIONES"] .esc-page:not(:has(.form-alumno)) > .esc-header {display:none;}
+.smartia-vista[data-vista="EVALUACIONES"] .esc-page:has(.form-alumno) > .esc-header {background:transparent;color:var(--tinta);padding:12px 24px;min-height:0;border-bottom:1px solid var(--linea);}
+.smartia-vista[data-vista="EVALUACIONES"] .esc-page:has(.form-alumno) > .esc-header button {color:var(--acento);background:var(--sm-bg-fffefa,#ffffff);border:1px solid var(--linea);}
+.smartia-vista :is(.actividad-pagina,.concursos-pagina,.kairos-pagina,.perfil-academico-pagina,.esc-page) {min-height:calc(100dvh - 72px);}
+.smartia-vista :is(.actividad-contenido,.concursos-contenido,.perfil-academico-contenido,.esc-wrap) {width:100%;max-width:1250px;padding:28px clamp(16px,3vw,34px) 48px;}
+.smartia-vista .concursos-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));}
+.smartia-vista .kairos-contenedor.kairos-historial-layout {width:calc(100% - 40px);grid-template-columns:repeat(1,minmax(0,1fr));}
+@media (min-width:1200px) {.smartia-vista .kairos-contenedor.kairos-historial-layout {grid-template-columns:minmax(190px,245px) minmax(0,1fr);}}
+.smartia-vista .smartia-resultado-titulo {display:flex;align-items:center;gap:12px;}
+.smartia-vista .smartia-resultado-titulo .ui-icono {color:var(--acento);width:26px;height:26px;}
+.smartia-vista .smartia-revision {margin:18px 0 14px;}
+.smartia-vista .smartia-revision button {background:var(--sm-bg-fffefa,#ffffff);color:var(--acento);border:1px solid var(--acento);border-radius:10px;padding:12px 18px;font:inherit;}
+.smartia-vista .smartia-revision article {padding:14px;margin:10px 0;border:1px solid var(--linea);border-radius:10px;overflow-wrap:anywhere;}
+@media(max-width:900px) {
+  .smartia-layout,.smartia-layout.smartia-plegado {display:block;}
+  .smartia-sidebar {display:none;position:fixed;inset:0 auto 0 0;width:min(280px,88vw);height:100dvh;z-index:1200;}
+  .smartia-movil-abierto .smartia-sidebar {display:flex;}
+  .smartia-fondo-movil {display:block;position:fixed;inset:0;background:#0006;border:0;z-index:1199;}
+  .smartia-abrir-movil,.smartia-cerrar-movil {display:inline-grid;place-items:center;}
+  .smartia-abrir-movil {color:var(--sm-ink,var(--oscuro));border-color:var(--linea);}
+  .smartia-cerrar-movil {margin-left:auto;}
+  .smartia-plegar {display:none;}
+  .smartia-plegado .smartia-marca {flex-direction:row;}
+  .smartia-plegado .smartia-nombre,.smartia-plegado .smartia-enlace span,.smartia-plegado .smartia-grupo,.smartia-plegado .smartia-sidebar-pie {display:initial;}
+  .smartia-plegado .smartia-enlace {justify-content:flex-start;padding:11px 12px;}
+  .smartia-topbar {flex-wrap:wrap;}
+  .smartia-usuario {display:none;}
+  .smartia-vista .panel-contenido {padding:20px 16px;}
+}
+@media(max-width:480px){.smartia-rol,.smartia-avatar {display:none;}.smartia-ruta {font-size:12px;}.smartia-salir {font-size:12px;}.smartia-vista .concurso-card,.smartia-vista .concurso-cuestionario {padding:18px;}.smartia-vista .kairos-contenedor.kairos-historial-layout {width:calc(100% - 24px);}}
+
+.smartia-plegar {display:grid;place-items:center;padding:0;line-height:1;}
+@media(max-width:900px){.smartia-plegar{display:none;}}

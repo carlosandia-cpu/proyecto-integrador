@@ -1,0 +1,48 @@
+.form-builder .form-builder-title{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.form-builder .form-builder-title h2{margin-top:8px}
+.form-builder-section{border:1px solid var(--sm-line-e9e2d8,#ded9e8);background:var(--sm-bg-f7f4ee,#f8f5ef);border-radius:15px;padding:20px;display:grid;gap:14px}
+.form-builder-section h3{margin:0!important;font-size:20px}
+.form-builder textarea{box-sizing:border-box;width:100%;font:inherit;color:var(--sm-fg-342f2a,#211c38);padding:12px;border:1px solid var(--sm-line-e9e2d8,#ded9e8);border-radius:10px;resize:vertical;background:var(--sm-bg-white,white)}
+.form-builder input[type="number"]{max-width:180px}
+.form-builder button.form-btn-secondary,.form-alumno .form-btn-secondary{border:1px solid var(--sm-line-e9e2d8,#ded9e8);background:var(--sm-bg-f7f4ee,#f8f5ef);color:var(--sm-fg-966043,#43358c);border-radius:9px;padding:9px 14px;font-weight:650}
+.form-note{border-left:3px solid #f4ba55;background:var(--sm-bg-fff8e8,#fff0de);color:var(--sm-fg-725022,#805018);padding:11px;margin:0;font-size:13px;line-height:1.5}
+.form-question{display:grid;gap:14px;padding:18px;border:1px solid var(--sm-line-e9e2d8,#ded9e8);border-radius:14px;background:var(--sm-bg-white,white)}
+.form-question-head{display:flex;justify-content:space-between;gap:15px;align-items:center;flex-wrap:wrap}
+.form-buttons{display:flex;gap:6px;flex-wrap:wrap}
+.form-imagen-campo{display:grid;gap:8px;font-size:14px;color:var(--sm-fg-74462e,#43358c)}
+.form-imagen-campo input[type="file"]{border:1px dashed var(--sm-line-c7b7a7,#9889b9);max-width:550px}
+.esc-form-image{display:block;max-width:min(100%,520px);max-height:360px;object-fit:contain;border-radius:10px;border:1px solid var(--sm-line-e9e2d8,#ded9e8);margin:12px 0}
+.form-opciones{display:grid;gap:10px}
+.form-opciones>small{color:var(--sm-fg-756c62,#615c73)}
+.form-opcion{display:flex;align-items:center;gap:12px}
+.form-opcion input[type="text"],.form-opcion input:not([type]){flex:1;min-width:0}
+.form-opcion input[type="radio"]{width:20px;height:20px;flex:0 0 20px;accent-color:#43358c}
+.form-puntos input{max-width:130px}
+.form-banco{border:1px solid var(--sm-line-e9e2d8,#ded9e8);border-radius:10px;padding:13px}
+.form-banco summary{cursor:pointer;font-weight:650}
+.form-check{display:flex!important;align-items:center;gap:12px!important;margin:10px 0;font-weight:400!important}
+.form-check input{width:17px;height:17px}
+.form-builder button.form-publicar{padding:15px 20px;font-size:16px}
+.form-preview{background:var(--sm-bg-f7f4ee,#f8f5ef)}
+.form-preview blockquote{white-space:pre-wrap;border-left:3px solid var(--sm-line-966043,#43358c);padding:14px;background:var(--sm-bg-white,white)}
+.form-relojes{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.form-relojes>span{background:var(--sm-bg-f7f4ee,#f8f5ef);border-radius:10px;padding:10px 14px;color:var(--sm-fg-74462e,#43358c)}
+.form-relojes b{font-variant-numeric:tabular-nums}
+.form-introduccion,.form-lectura,.form-alumno-pregunta,.form-final{display:grid;gap:15px;max-width:900px}
+.form-alumno-pregunta h2{margin:8px 0}
+.form-respuestas{display:grid;gap:12px}
+.form-respuesta{display:flex;align-items:center;gap:13px;padding:14px;border:1px solid var(--sm-line-e9e2d8,#ded9e8);border-radius:12px;cursor:pointer;background:var(--sm-bg-f7f4ee,#f8f5ef)}
+.form-respuesta:has(input:checked){background:var(--sm-bg-f7f4ee,#f8f5ef);border-color:var(--sm-line-966043,#43358c)}
+.form-respuesta input{height:19px;width:19px;accent-color:#43358c}
+.form-actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.form-final strong{font-size:32px;color:var(--sm-fg-966043,#43358c)}
+.form-lectura .esc-lectura{white-space:pre-wrap;line-height:1.8;max-height:550px;overflow:auto}
+@media(max-width:700px){.form-builder-section{padding:14px}.form-buttons button{padding:7px!important}.form-actions button{width:100%}}
+.form-builder .form-score-mode{display:grid;gap:10px;padding:14px;border:1px solid var(--sm-line-e9e2d8,#ded9e8);border-radius:10px}
+.form-builder .form-score-mode .form-buttons button{flex:1;min-width:180px}
+.form-builder .form-score-mode button[aria-pressed="true"]{outline:2px solid #eeb85c;outline-offset:2px;font-weight:700}
+.form-builder .form-score-mode button[aria-pressed="false"]{background:var(--sm-bg-white,white)!important;color:var(--sm-fg-966043,#43358c)!important}
+.form-builder input[readonly]{opacity:.8;cursor:default}
+
+/* Fase 27: selector de archivos en ambos temas */
+.form-builder input[type="file"]::file-selector-button{font:inherit;font-weight:600;background:#44358b;color:#fff;border:0;border-radius:7px;padding:8px 13px;margin-right:10px;cursor:pointer}.form-builder input[type="file"]::file-selector-button:hover{background:#55468f}.form-builder input[type="file"]:focus-visible{outline:2px solid #b19ce1;outline-offset:2px}

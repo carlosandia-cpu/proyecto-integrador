@@ -1,0 +1,73 @@
+/* SmartIA Fase 28: consistencia visual, sin alterar la lógica. */
+.form-alumno .form-alumno-pregunta { max-width: none; min-width: 0; }
+.form-alumno .form-respuestas, .concurso-cuestionario .concurso-opciones {
+  display: grid; gap: 12px;
+}
+.form-alumno .form-respuesta, .concurso-cuestionario .concurso-opcion {
+  box-sizing: border-box; display: flex; align-items: center; gap: 12px;
+  width: 100%; min-height: 58px; padding: 16px 18px;
+  text-align: left; font: inherit; line-height: 1.45;
+  background: var(--sm-bg-white, #fff) !important;
+  color: var(--tinta, #211c38) !important;
+  border: 1px solid var(--linea-opcion, var(--linea, #ded9e8)) !important;
+  border-radius: 10px; cursor: pointer; overflow-wrap: anywhere;
+}
+.form-alumno .form-respuesta:has(input:checked),
+.concurso-cuestionario .concurso-opcion[aria-pressed="true"] {
+  background: var(--sm-opcion-elegida, #e7dff6) !important;
+  border-color: var(--sm-line-9c482c, #43358c) !important;
+  box-shadow: inset 0 0 0 1px var(--sm-line-9c482c, #43358c);
+}
+.form-alumno .form-respuesta:hover, .concurso-cuestionario .concurso-opcion:hover:not(:disabled) {
+  border-color: var(--sm-line-9c482c, #43358c) !important;
+}
+.form-alumno .form-respuesta:focus-within, .concurso-cuestionario .concurso-opcion:focus-visible,
+.smartia-acciones-pregunta button:focus-visible, .smartia-revision-boton:focus-visible {
+  outline: 2px solid var(--sm-line-9c482c, #43358c); outline-offset: 3px;
+}
+.form-alumno .form-respuesta input[type="radio"], .concurso-cuestionario .concurso-opcion::before {
+  box-sizing: border-box; flex: 0 0 19px; width: 19px; height: 19px;
+  border: 1px solid var(--sm-line-c7b7a7, #9889b9); border-radius: 50%;
+  margin: 0; accent-color: var(--sm-action, #43358c);
+}
+.concurso-cuestionario .concurso-opcion::before { content: ''; display: block; }
+.concurso-cuestionario .concurso-opcion[aria-pressed="true"]::before {
+  border: 5px solid var(--sm-action, #43358c); background: #fff;
+}
+html[data-tema="oscuro"] .concurso-cuestionario .concurso-opcion[aria-pressed="true"]::before {
+  border-color: #f4ba55; background: #252238;
+}
+html[data-tema="oscuro"] .form-alumno .form-respuesta input[type="radio"] { accent-color: #f4ba55; color-scheme: dark; }
+.form-alumno .smartia-acciones-pregunta, .concurso-cuestionario .smartia-acciones-pregunta {
+  display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap;
+  gap: 12px; margin-top: 16px;
+}
+.form-alumno .smartia-acciones-pregunta button, .concurso-cuestionario .smartia-acciones-pregunta button {
+  min-height: 46px; padding: 12px 18px; border-radius: 10px; font: inherit;
+}
+.form-alumno .smartia-acciones-pregunta .esc-accion,
+.concurso-cuestionario .smartia-acciones-pregunta button {
+  background: var(--sm-action, #43358c) !important; color: #fff !important; font-weight: 600;
+}
+.form-alumno .smartia-acciones-pregunta .form-btn-secondary {
+  background: var(--sm-bg-white, #fff); color: var(--sm-fg-966043, #43358c);
+  border: 1px solid var(--linea, #ded9e8); font-weight: 600;
+}
+.form-alumno .smartia-acciones-pregunta .form-btn-secondary:first-child { margin-right: auto; }
+.smartia-acciones-pregunta button:disabled { opacity: .5; cursor: not-allowed; }
+.smartia-vista .smartia-revision-contenido .smartia-revision-boton,
+.smartia-revision-contenido .smartia-revision-boton {
+  background: var(--sm-bg-white, #fff); color: var(--sm-fg-966043, #43358c);
+  border: 1px solid var(--sm-line-9c482c, #43358c); border-radius: 10px;
+  padding: 10px 16px; min-height: 42px; font: inherit; cursor: pointer;
+}
+.smartia-revision-contenido .smartia-revision-boton:hover { background: var(--sm-bg-f7f4ee, #f8f5ef); }
+.smartia-revision-contenido article {
+  box-sizing: border-box; padding: 14px 16px; margin: 10px 0;
+  border: 1px solid var(--linea, #ded9e8); border-radius: 10px; overflow-wrap: anywhere;
+}
+.form-alumno .form-final .smartia-revision-contenido article strong { font-size: inherit; color: inherit; }
+@media (max-width: 700px) {
+  .form-alumno .smartia-acciones-pregunta, .concurso-cuestionario .smartia-acciones-pregunta { display: grid; grid-template-columns: minmax(0,1fr); }
+  .form-alumno .smartia-acciones-pregunta button, .concurso-cuestionario .smartia-acciones-pregunta button { width: 100%; margin: 0; }
+}

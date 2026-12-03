@@ -1,0 +1,66 @@
+.perfil-academico-pagina { min-height: 100vh; background: var(--sm-bg-f7f4ee,#f8f5ef); color: var(--sm-fg-342f2a,#211c38); font-family: inherit; }
+.perfil-academico-pagina * { box-sizing: border-box; }
+.perfil-academico-barra { background: var(--sm-bg-342f2a,#211c38); color: white; display: flex; justify-content: space-between; align-items: center; padding: 19px max(22px, calc((100vw - 1160px) / 2)); gap: 20px; }
+.perfil-academico-barra button { border: 0; padding: 12px 18px; background: var(--sm-bg-white,white); border-radius: 10px; color: var(--sm-fg-342f2a,#211c38); cursor: pointer; font: inherit; }
+.perfil-academico-contenido { max-width: 1160px; margin: 0 auto; padding: 40px 22px 70px; }
+.perfil-academico-sobre { color: var(--sm-fg-966043,#43358c); font-size: .78rem; font-weight: 800; letter-spacing: .19em; }
+.perfil-academico-contenido h1 { font-size: clamp(2rem, 4vw, 2.65rem); margin: 5px 0 8px; }
+.perfil-academico-descripcion { color: var(--sm-fg-756c62,#615c73); margin-bottom: 27px; }
+.perfil-academico-identidad { display: flex; gap: 18px; align-items: center; padding: 24px; background: var(--sm-bg-fff,#fff); border: 1px solid var(--sm-line-e9e2d8,#ded9e8); border-radius: 17px; margin-bottom: 24px; }
+.perfil-academico-identidad h2 { margin: 0 0 3px; font-size: 1.28rem; }
+.perfil-academico-identidad p { margin: 0 0 5px; color: var(--sm-fg-756c62,#615c73); overflow-wrap: anywhere; }
+.perfil-academico-identidad small { color: var(--sm-fg-756c62,#615c73); }
+.perfil-academico-avatar { flex: 0 0 62px; height: 62px; display: grid; place-items: center; border-radius: 50%; background: var(--sm-bg-f7f4ee,#f8f5ef); color: var(--sm-fg-966043,#43358c); font-weight: 800; font-size: 1.5rem; }
+.perfil-academico-metricas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 25px; }
+.perfil-academico-metricas article, .perfil-academico-seccion { background: var(--sm-bg-white,white); border-radius: 16px; border: 1px solid var(--sm-line-e9e2d8,#ded9e8); padding: 23px; }
+.perfil-academico-metricas article { display: flex; flex-direction: column; gap: 9px; }
+.perfil-academico-metricas article span { color: var(--sm-fg-756c62,#615c73); }
+.perfil-academico-metricas article strong { font-size: 2rem; }
+.perfil-academico-metricas article small { color: var(--sm-fg-756c62,#615c73); }
+.perfil-academico-seccion { margin: 22px 0; }
+.perfil-academico-seccion h2 { font-size: 1.32rem; margin: 0 0 18px; }
+.perfil-academico-seccion-titulo { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
+.perfil-academico-seccion-titulo button { background: var(--sm-bg-f7f4ee,#f8f5ef); color: var(--sm-fg-966043,#43358c); border: 0; border-radius: 8px; padding: 9px 13px; cursor: pointer; }
+.perfil-academico-tarjetas, .perfil-academico-temas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.perfil-academico-tarjeta, .perfil-academico-tema { border: 1px solid var(--sm-line-e9e2d8,#ded9e8); border-radius: 12px; padding: 18px; min-width: 0; }
+.perfil-academico-tarjeta h3, .perfil-academico-tema h3 { font-size: 1.05rem; margin: 0; }
+.perfil-academico-fila { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.perfil-academico-fila strong { color: var(--sm-fg-966043,#43358c); white-space: nowrap; }
+.perfil-academico-progreso { width: 100%; height: 9px; background: var(--sm-bg-f7f4ee,#f8f5ef); border-radius: 99px; overflow: hidden; margin-top: 14px; }
+.perfil-academico-progreso span { display: block; height: 100%; background: var(--sm-bg-966043,#43358c); border-radius: 99px; }
+.perfil-academico-tarjeta p, .perfil-academico-tema p { color: var(--sm-fg-756c62,#615c73); font-size: .9rem; line-height: 1.55; }
+.perfil-academico-etiqueta { display: inline-block; border-radius: 99px; padding: 5px 10px; background: var(--sm-bg-f7f4ee,#f8f5ef); color: var(--sm-fg-966043,#43358c); font-size: .8rem; }
+.perfil-academico-tema small { display: block; color: var(--sm-fg-756c62,#615c73); margin-bottom: 4px; }
+.perfil-academico-tema .perfil-academico-sugerencia { margin-bottom: 0; }
+.perfil-academico-ayuda { color: var(--sm-fg-756c62,#615c73); font-size: .92rem; margin-top: -5px; margin-bottom: 18px; }
+.perfil-academico-recomendaciones { background: var(--sm-bg-fdfefe,#ffffff); }
+.perfil-academico-recomendaciones p { color: var(--sm-fg-756c62,#615c73); line-height: 1.65; }
+.perfil-academico-recomendaciones button { background: var(--sm-bg-966043,#43358c); color: white; border: 0; padding: 12px 18px; border-radius: 9px; font: inherit; cursor: pointer; display: block; margin: 18px 0 11px; }
+.perfil-academico-recomendaciones small { display: block; color: var(--sm-fg-756c62,#615c73); }
+.perfil-academico-nota, .perfil-academico-error { background: var(--sm-bg-fff,#fff); padding: 22px; border-radius: 13px; border: 1px solid var(--sm-line-e9e2d8,#ded9e8); }
+.perfil-academico-error { color: var(--sm-fg-a72a25,#a33130); border-color: var(--sm-line-f3bdbd,#e9b5b0); }
+.perfil-academico-error button { margin-left: 10px; border: 0; padding: 7px 12px; border-radius: 7px; cursor: pointer; }
+@media (max-width: 680px) { .perfil-academico-metricas { grid-template-columns: 1fr; } .perfil-academico-tarjetas, .perfil-academico-temas { grid-template-columns: 1fr; } .perfil-academico-barra { padding: 15px 17px; } .perfil-academico-contenido { padding: 28px 15px 50px; } }
+
+/* Fase 27 */
+.perfil-grupos-temas{display:grid;gap:24px}.perfil-grupo-temas>h3{margin:8px 0 12px}.perfil-concurso{margin-top:14px}.perfil-concurso summary{cursor:pointer;font-weight:650;padding:8px 0}.perfil-concurso-intento{border-top:1px solid var(--sm-line-e9e2d8,#ded9e8);padding:12px 0}.perfil-concurso-intento p{margin:6px 0}
+
+/* Fase 28.1 */
+/* Scope al historial: funciona con Revision original y con la clase de Fase 28. */
+.perfil-academico-pagina .perfil-concurso .perfil-concurso-intento button {
+  appearance: none;
+  background: var(--sm-bg-white,#fff);
+  color: var(--sm-fg-966043,#43358c);
+  border: 1px solid var(--sm-line-9c482c,#43358c);
+  border-radius: 10px; padding: 10px 16px; min-height: 42px;
+  font: inherit; cursor: pointer; max-width: 100%; white-space: normal;
+}
+.perfil-academico-pagina .perfil-concurso .perfil-concurso-intento button:hover:not(:disabled) {
+  background: var(--sm-bg-f7f4ee,#f8f5ef);
+}
+.perfil-academico-pagina .perfil-concurso .perfil-concurso-intento button:focus-visible {
+  outline: 2px solid var(--sm-line-9c482c,#43358c); outline-offset: 3px;
+}
+.perfil-academico-pagina .perfil-concurso .perfil-concurso-intento button:disabled {
+  opacity: .5; cursor: not-allowed;
+}

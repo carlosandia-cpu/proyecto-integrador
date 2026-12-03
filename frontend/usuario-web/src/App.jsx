@@ -1,29 +1,38 @@
-import { useState } from "react";
+import { apiFetch } from './sesion';
+import { useEffect, useState } from "react";
 import Actividades from "./Actividades";
 import Concursos from "./Concursos";
 import Kairos from "./Kairos";
 import PerfilAcademico from "./PerfilAcademico";
+import MiEscuela from "./MiEscuela";
+import Evaluaciones from "./Evaluaciones";
+import PanelDocente from "./PanelDocente";
+import PanelAdmin from "./PanelAdmin";
 import "./App.css";
+import Icono from "./Icono";
+import Layout from "./components/Layout";
+import RegistroEstudiante from "./RegistroEstudiante";
+import Tema from "./Tema";
 
-const API = "http://localhost:8081";
+const API = "";
 
 const modulos = [
   {
-    icono: "📐",
+    icono: "MAT",
     titulo: "Matemáticas",
     descripcion: "Practica ejercicios y fortalece tus habilidades.",
     area: "MAT",
     boton: "Abrir actividades",
   },
   {
-    icono: "📖",
+    icono: "LECT",
     titulo: "Comprensión lectora",
     descripcion: "Mejora tu lectura y comprensión de textos.",
     area: "LECT",
     boton: "Abrir actividades",
   },
   {
-    icono: "🏆",
+    icono: "CONCURSOS",
     titulo: "Concursos",
     descripcion:
       "Participa en competencias académicas con otros estudiantes.",
@@ -31,14 +40,28 @@ const modulos = [
     boton: "Ver concursos",
   },
   {
-    icono: "🤖",
+    icono: "KAIROS",
     titulo: "Kairos IA",
     descripcion: "Consulta tus dudas con tu tutor educativo inteligente.",
     area: "KAIROS",
     boton: "Hablar con Kairos",
   },
   {
-    icono: "📊",
+    icono: "EVALUACIONES",
+    titulo: "Evaluaciones docentes",
+    descripcion: "Resuelve las pruebas oficiales de tus docentes.",
+    area: "EVALUACIONES",
+    boton: "Ver evaluaciones",
+  },
+  {
+    icono: "ESCUELA",
+    titulo: "Mi escuela",
+    descripcion: "Consulta tu colegio y solicita ingreso a una sección.",
+    area: "ESCUELA",
+    boton: "Ver mi sección",
+  },
+  {
+    icono: "PERFIL",
     titulo: "Mis resultados",
     descripcion: "Consulta tu rendimiento académico.",
     area: "PERFIL",
@@ -46,51 +69,23 @@ const modulos = [
   },
 ];
 
-function crearBasicAuth(correo, clave) {
-  const bytes = new TextEncoder().encode(
-    `${correo}:${clave}`
-  );
-
-  const texto = Array.from(
-    bytes,
-    (byte) => String.fromCharCode(byte)
-  ).join("");
-
-  return `Basic ${btoa(texto)}`;
-}
-
-// Navegacion disponible tambien dentro de cada modulo.
 const destinosEstudiante = [
-  { id: null, etiqueta: "🏠 Inicio" },
-  { id: "MAT", etiqueta: "📐 Matemáticas" },
-  { id: "LECT", etiqueta: "📖 Lectura" },
-  { id: "CONCURSOS", etiqueta: "🏆 Concursos" },
-  { id: "PERFIL", etiqueta: "📊 Mi perfil" },
-  { id: "KAIROS", etiqueta: "🤖 Kairos" },
+  { id: null, etiqueta: "Inicio", icono: "INICIO" },
+  { id: "MAT", etiqueta: "Matemáticas", icono: "MAT", grupo: "Aprendizaje" },
+  { id: "LECT", etiqueta: "Comprensión lectora", icono: "LECT", grupo: "Aprendizaje" },
+  { id: "CONCURSOS", etiqueta: "Concursos", icono: "CONCURSOS", grupo: "Aprendizaje" },
+  { id: "PERFIL", etiqueta: "Mi perfil académico", icono: "PERFIL", grupo: "Mi espacio" },
+  { id: "ESCUELA", etiqueta: "Mi escuela", icono: "ESCUELA", grupo: "Mi espacio" },
+  { id: "EVALUACIONES", etiqueta: "Evaluaciones docentes", icono: "EVALUACIONES", grupo: "Mi espacio" },
+  { id: "KAIROS", etiqueta: "KAIROS IA", icono: "KAIROS", grupo: "Mi espacio" },
 ];
 
-function BarraNavegacionModulos({ actual, navegar }) {
-  return (
-    <nav className="navegacion-modulos" aria-label="Cambiar de módulo">
-      <span className="navegacion-modulos-titulo">Ir a:</span>
-      <div className="navegacion-modulos-enlaces">
-        {destinosEstudiante.map((destino) => (
-          <button
-            type="button"
-            key={destino.id ?? "INICIO"}
-            aria-current={actual === destino.id ? "page" : undefined}
-            className={"navegacion-modulos-enlace" + (actual === destino.id ? " seleccionado" : "")}
-            onClick={() => navegar(destino.id)}
-          >
-            {destino.etiqueta}
-          </button>
-        ))}
-      </div>
-    </nav>
-  );
-}
-
 function App() {
+  const [registro, setRegistro] = useState(false);
+  const [avisoRegistro, setAvisoRegistro] = useState("");
+  const [mostrarClave, setMostrarClave] = useState(false);
+  const [busquedaModulos, setBusquedaModulos] = useState("");
+  const [restaurando, setRestaurando] = useState(true);
   const [correo, setCorreo] = useState("");
   const [clave, setClave] = useState("");
 
@@ -100,30 +95,27 @@ function App() {
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    let vigente = true;
+    apiFetch('/sesion').then(r => r.ok ? r.json() : null).then(datos => {
+      if (vigente && datos?.rol) { setUsuario(datos); setAutorizacion("sesion"); }
+    }).catch(() => {}).finally(() => { if (vigente) setRestaurando(false); });
+    return () => { vigente = false; };
+  }, []);
   // Iniciar sesión con la autenticación de Spring Boot.
   async function iniciarSesion(evento) {
     evento.preventDefault();
 
     setCargando(true);
     setError("");
+    setAvisoRegistro("");
 
     try {
-      const auth = crearBasicAuth(
-        correo.trim(),
-        clave
-      );
-
-      const respuesta = await fetch(
-        `${API}/api/usuarios/me`,
-        {
-          method: "GET",
-          headers: {
-            Authorization: auth,
-            Accept: "application/json",
-          },
-        }
-      );
-
+      await apiFetch('/sesion');
+      const respuesta = await apiFetch('/sesion/ingresar', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ correo: correo.trim(), clave }),
+      });
       if (respuesta.status === 401) {
         throw new Error(
           "Correo o contraseña incorrectos."
@@ -141,7 +133,8 @@ function App() {
 
       if (
         rol !== "ESTUDIANTE" &&
-        rol !== "DOCENTE"
+        rol !== "DOCENTE" &&
+        rol !== "ADMIN"
       ) {
         throw new Error(
           "Este rol todavía no tiene una interfaz disponible."
@@ -155,7 +148,7 @@ function App() {
 
       // Credencial temporal, conservada solo en memoria.
       // No se guarda en localStorage ni sessionStorage.
-      setAutorizacion(auth);
+      setAutorizacion("sesion");
 
       setClave("");
       setVista(null);
@@ -171,7 +164,12 @@ function App() {
   }
 
   // Cerrar sesión y limpiar los datos de autenticación.
-  function cerrarSesion() {
+  async function cerrarSesion() {
+    if (!window.dispatchEvent(new CustomEvent("smartia:antes-de-navegar", { cancelable: true, detail: { destino: null } }))) return;
+    try {
+      const r = await apiFetch('/sesion/salir', {method:'POST'});
+      if (!r.ok) throw new Error();
+    } catch { window.alert('No se pudo cerrar la sesión. Reintenta.'); return; }
     setUsuario(null);
     setAutorizacion("");
     setCorreo("");
@@ -183,84 +181,50 @@ function App() {
   // Navegar directamente entre modulos sin pasar por el dashboard.
   function navegarA(destino) {
     if (destino === vista) return;
+    // Los formularios cronometrados pueden advertir antes de abandonar su pantalla.
+    if (!window.dispatchEvent(new CustomEvent("smartia:antes-de-navegar", { cancelable: true, detail: { destino } }))) return;
     // Los temporizadores de concursos son controlados por el servidor.
     // Salir de una pregunta no congela ni reinicia su tiempo.
     setVista(destino);
     window.scrollTo(0, 0);
   }
 
-  // La barra de navegación está disponible en TODAS las vistas del estudiante.
-  if (usuario?.rol === "ESTUDIANTE" && vista) {
-    let contenido = null;
+  if (restaurando) return <div className="sesion-cargando" role="status"><span className="marca-monograma">S</span><p>Preparando tu espacio…</p></div>;
 
-    if (vista === "PERFIL") {
-      contenido = (
-        <PerfilAcademico
-          usuario={usuario}
-          autorizacion={autorizacion}
-          volver={() => navegarA(null)}
-          abrirKairos={() => navegarA("KAIROS")}
-        />
-      );
-    } else if (vista === "KAIROS") {
-      contenido = (
-        <Kairos
-          autorizacion={autorizacion}
-          nombre={usuario.nombre}
-          volver={() => navegarA(null)}
-        />
-      );
-    } else if (vista === "CONCURSOS") {
-      contenido = (
-        <Concursos
-          idEstudiante={usuario.idEstudiante}
-          autorizacion={autorizacion}
-          volver={() => navegarA(null)}
-        />
-      );
-    } else if (vista === "MAT" || vista === "LECT") {
-      contenido = (
-        <Actividades
-          area={vista}
-          idEstudiante={usuario.idEstudiante}
-          autorizacion={autorizacion}
-          volver={() => navegarA(null)}
-        />
-      );
-    }
-
-    if (contenido) {
-      return (
-        <div className="vista-con-navegacion">
-          <BarraNavegacionModulos actual={vista} navegar={navegarA} />
-          {contenido}
-        </div>
-      );
-    }
+  // Docente y administrador tienen paneles separados por rol.
+  if (usuario?.rol === "DOCENTE") {
+    return <PanelDocente usuario={usuario} autorizacion={autorizacion} cerrarSesion={cerrarSesion} />;
+  }
+  if (usuario?.rol === "ADMIN") {
+    return <PanelAdmin usuario={usuario} autorizacion={autorizacion} cerrarSesion={cerrarSesion} />;
   }
 
   // Pantalla de inicio de sesión.
   if (!usuario) {
     return (
       <div className="login-page">
+        <div className="smartia-tema-login"><Tema /></div>
         <div className="login-panel">
           <div className="marca">
             <span className="marca-icono">
-              🎓
+              <span className="marca-monograma">S</span>
             </span>
 
-            <h1>SmartIA 2.0</h1>
+            <p className="marca-edicion">SMARTIA / ESPACIO DE APRENDIZAJE</p>
+            <h1>Tu siguiente<br/>gran idea<br/><em>empieza aquí.</em></h1>
 
             <p>
-              Plataforma educativa inteligente
+              Un espacio para practicar, descubrir y avanzar a tu ritmo.
             </p>
+            <div className="marca-rutas"><span>01 / Matemáticas</span><span>02 / Lectura</span><span>03 / Kairos IA</span></div>
+            <div className="orbita" aria-hidden="true"><i/><i/><i/><span>Aprende.<br/>Conecta.<br/>Avanza.</span></div>
           </div>
 
-          <form
+          {registro ? <RegistroEstudiante volver={()=>{setRegistro(false);setError("");}} creado={email=>{setCorreo(email);setClave("");setMostrarClave(false);setError("");setAvisoRegistro("Cuenta creada. Inicia sesión para comenzar.");setRegistro(false);}}/> : <form
             className="login-card"
             onSubmit={iniciarSesion}
           >
-            <h2>Bienvenido</h2>
+            <span className="login-etiqueta">TU ESPACIO, TUS POSIBILIDADES</span><h2>Bienvenido a SmartIA</h2>
 
             <p>
               Inicia sesión para continuar aprendiendo.
@@ -288,7 +252,7 @@ function App() {
 
             <input
               id="clave"
-              type="password"
+              type={mostrarClave ? "text" : "password"}
               placeholder="Ingresa tu contraseña"
               autoComplete="current-password"
               value={clave}
@@ -298,8 +262,11 @@ function App() {
               required
             />
 
+            <button className="ver-clave" type="button" aria-pressed={mostrarClave} onClick={() => setMostrarClave(v => !v)}>{mostrarClave ? "Ocultar contraseña" : "Mostrar contraseña"}</button>
+
+            {avisoRegistro && <p className="registro-ok" role="status">{avisoRegistro}</p>}
             {error && (
-              <div className="mensaje-error">
+              <div className="mensaje-error" role="alert">
                 {error}
               </div>
             )}
@@ -314,76 +281,66 @@ function App() {
             </button>
 
             <p className="nota-login">
-              Acceso para estudiantes y docentes.
+              ¿Aún no tienes cuenta? <button type="button" className="registro-enlace" disabled={cargando} onClick={()=>{setRegistro(true);setError("");setAvisoRegistro("");setClave("");}}>Crear cuenta de estudiante</button>
+              <span className="registro-docente">Las cuentas de docentes se gestionan desde administración.</span>
             </p>
-          </form>
+          </form>}
         </div>
       </div>
     );
   }
 
-  // Determinar qué dashboard mostrar.
-  const esDocente =
-    usuario.rol === "DOCENTE";
+  // El mismo Layout permanece montado al cambiar de módulo.
+    let contenido = null;
 
-  return (
-    <div className="dashboard">
-      {/* MENÚ LATERAL */}
-      <aside className="sidebar">
-        <div className="sidebar-marca">
-          🎓 SmartIA 2.0
-        </div>
+    if (vista === "PERFIL") {
+      contenido = (
+        <PerfilAcademico
+          usuario={usuario}
+          autorizacion={autorizacion}
+          volver={() => navegarA(null)}
+          abrirKairos={() => navegarA("KAIROS")}
+        />
+      );
+    } else if (vista === "EVALUACIONES") {
+      contenido = <Evaluaciones autorizacion={autorizacion} volver={() => navegarA(null)} />;
+    } else if (vista === "ESCUELA") {
+      contenido = <MiEscuela autorizacion={autorizacion} volver={() => navegarA(null)} />;
+    } else if (vista === "KAIROS") {
+      contenido = (
+        <Kairos
+          autorizacion={autorizacion}
+          nombre={usuario.nombre}
+          volver={() => navegarA(null)}
+        />
+      );
+    } else if (vista === "CONCURSOS") {
+      contenido = (
+        <Concursos
+          idEstudiante={usuario.idEstudiante}
+          autorizacion={autorizacion}
+          volver={() => navegarA(null)}
+        />
+      );
+    } else if (vista === "MAT" || vista === "LECT") {
+      contenido = (
+        <Actividades
+          area={vista}
+          idEstudiante={usuario.idEstudiante}
+          autorizacion={autorizacion}
+          volver={() => navegarA(null)}
+        />
+      );
+    }
 
-        <nav className="sidebar-menu" aria-label="Navegación principal">
-          <button type="button" className="menu-activo" onClick={() => setVista(null)}>
-            🏠 Inicio
-          </button>
-          {!esDocente && (
-            <>
-              <div className="menu-info">APRENDIZAJE</div>
-              <button type="button" className="menu-enlace" onClick={() => setVista("MAT")}>📐 Matemáticas</button>
-              <button type="button" className="menu-enlace" onClick={() => setVista("LECT")}>📖 Comprensión lectora</button>
-              <button type="button" className="menu-enlace" onClick={() => setVista("CONCURSOS")}>🏆 Concursos</button>
-              <div className="menu-info">MI ESPACIO</div>
-              <button type="button" className="menu-enlace" onClick={() => setVista("PERFIL")}>📊 Mi perfil académico</button>
-              <button type="button" className="menu-enlace" onClick={() => setVista("KAIROS")}>🤖 Kairos IA</button>
-            </>
-          )}
-          {esDocente && <p className="menu-info">Panel docente · Funciones en desarrollo</p>}
-        </nav>
-
-        <div className="sidebar-pie">
-          Plataforma educativa inteligente
-        </div>
-      </aside>
-
-      {/* CONTENIDO PRINCIPAL */}
-      <div className="panel-principal">
-        <header className="barra-superior">
-          <div>
-            <strong>SmartIA 2.0</strong>
-
-            <span className="etiqueta-rol">
-              {esDocente
-                ? "Docente"
-                : "Estudiante"}
-            </span>
-          </div>
-
-          <button
-            className="boton-salir"
-            onClick={cerrarSesion}
-          >
-            Cerrar sesión
-          </button>
-        </header>
-
+    if (!contenido) {
+      contenido = (
         <main className="panel-contenido">
           {/* BIENVENIDA */}
           <section className="bienvenida">
             <div>
               <span>
-                PLATAFORMA EDUCATIVA
+                UN NUEVO DÍA PARA APRENDER
               </span>
 
               <h1>
@@ -391,14 +348,13 @@ function App() {
               </h1>
 
               <p>
-                {esDocente
-                  ? "Bienvenido a tu espacio de seguimiento académico."
-                  : "Continúa aprendiendo y descubre nuevos desafíos."}
+                Continúa aprendiendo y descubre nuevos desafíos.
               </p>
             </div>
 
+            <button className="hero-accion" onClick={() => navegarA("MAT")}>Continuar con matemáticas <span aria-hidden="true">→</span></button>
             <div className="bienvenida-icono">
-              {esDocente ? "👨‍🏫" : "🚀"}
+              <svg className="hero-geometria" aria-hidden="true" viewBox="0 0 120 120" width="150" height="150"><g fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"><path d="M60 34c-15-10-29-10-43-4v52c15-6 30-5 43 5 13-10 28-11 43-5V30c-14-6-28-6-43 4Zm0 0v53M27 44c8-3 17-2 25 2m-25 9c8-3 17-2 25 2m16-11c8-4 17-5 25-2m-25 13c8-4 17-5 25-2M60 8v9m-17-5 5 7m29-7-5 7"/></g></svg>
             </div>
           </section>
 
@@ -425,32 +381,31 @@ function App() {
                   {usuario.rol}
                 </span>
               </div>
-              {!esDocente && (
-                <button type="button" className="perfil-abrir" onClick={() => setVista("PERFIL")}>Ver perfil académico →</button>
-              )}
+              <button type="button" className="perfil-abrir" onClick={() => navegarA("PERFIL")}>Ver perfil académico →</button>
             </div>
           </section>
 
           {/* DASHBOARD DEL ESTUDIANTE */}
-          {!esDocente ? (
-            <>
+          <>
               <section className="seccion">
                 <h2>
-                  Explora SmartIA
+                  Elige tu próximo paso
                 </h2>
 
                 <p className="seccion-descripcion">
                   Elige una actividad, consulta tus resultados o estudia con Kairos.
                 </p>
 
+                <label className="buscar-modulos">Buscar en tu espacio<input type="search" placeholder="Lectura, concursos, resultados…" value={busquedaModulos} onChange={e => setBusquedaModulos(e.target.value)}/></label>
+                {busquedaModulos && !modulos.some(m => (m.titulo+' '+m.descripcion).toLocaleLowerCase().includes(busquedaModulos.toLocaleLowerCase())) && <p role="status">No hay módulos con ese nombre. Prueba otra búsqueda.</p>}
                 <div className="modulos-grid">
-                  {modulos.map((modulo) => (
+                  {modulos.filter(m => (m.titulo+' '+m.descripcion).toLocaleLowerCase().includes(busquedaModulos.toLocaleLowerCase())).map((modulo) => (
                     <article
                       className="modulo-card"
                       key={modulo.titulo}
                     >
                       <span className="modulo-icono">
-                        {modulo.icono}
+                        <Icono nombre={modulo.icono} />
                       </span>
 
                       <h3>
@@ -465,7 +420,7 @@ function App() {
                         <button
                           className="boton-abrir-modulo"
                           onClick={() =>
-                            setVista(modulo.area)
+                            navegarA(modulo.area)
                           }
                         >
                           {modulo.boton}
@@ -481,61 +436,17 @@ function App() {
               </section>
 
             </>
-          ) : (
-            // DASHBOARD DEL DOCENTE
-            <section className="seccion">
-              <h2>
-                Panel del docente
-              </h2>
-
-              <p className="seccion-descripcion">
-                Tu acceso de docente fue verificado
-                correctamente.
-              </p>
-
-              <div className="modulos-grid">
-                <article className="modulo-card">
-                  <span className="modulo-icono">
-                    👥
-                  </span>
-
-                  <h3>
-                    Mis estudiantes
-                  </h3>
-
-                  <p>
-                    Consulta los estudiantes asignados.
-                  </p>
-
-                  <span className="estado-modulo">
-                    En preparación
-                  </span>
-                </article>
-
-                <article className="modulo-card">
-                  <span className="modulo-icono">
-                    📈
-                  </span>
-
-                  <h3>
-                    Seguimiento académico
-                  </h3>
-
-                  <p>
-                    Revisa historiales y resultados.
-                  </p>
-
-                  <span className="estado-modulo">
-                    En preparación
-                  </span>
-                </article>
-              </div>
-            </section>
-          )}
         </main>
-      </div>
-    </div>
-  );
+      );
+    }
+    return (
+      <Layout usuario={usuario} destinos={destinosEstudiante} actual={vista}
+        navegar={navegarA} cerrarSesion={cerrarSesion}>
+        <div key={vista || "INICIO"} className="smartia-vista" data-vista={vista || "INICIO"}>
+          {contenido}
+        </div>
+      </Layout>
+    );
 }
 
 export default App;

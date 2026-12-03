@@ -1,996 +1,250 @@
-
+import ImagenPractica from './ImagenPractica';
+import Icono from "./Icono";
+import Revision from './Revision';
+import { apiFetch } from './sesion';
 import { useCallback, useEffect, useRef, useState } from "react";
 import "./Concursos.css";
+import { resolverControlConcurso, avisoControlConcurso } from "./controlConcurso.js";
+const API="";
+const niveles=["Sin nivel","Básico","Intermedio","Avanzado"];
+const tiempo=(n)=>`${String(Math.floor(Math.max(0,n)/60)).padStart(2,"0")}:${String(Math.max(0,n)%60).padStart(2,"0")}`;
 
-const API = "http://localhost:8081";
+export default function Concursos({volver,autorizacion,idEstudiante}) {
+  const [catalogo,setCatalogo]=useState([]);
+  const [estados,setEstados]=useState({});
+  const [concurso,setConcurso]=useState(null);
+  const [intento,setIntento]=useState(null);
+  const [preguntas,setPreguntas]=useState([]);
+  const [control,setControl]=useState(null);
+  const [fase,setFase]=useState("catalogo"); // catalogo, cargando, pregunta, suspendido, recuperacion, resultado, ranking
+  const [seleccion,setSeleccion]=useState(null);
+  const [resultado,setResultado]=useState(null);
+  const [ranking,setRanking]=useState([]);
+  const [cargandoRanking,setCargandoRanking]=useState(false);
+  const [nivelFiltro,setNivelFiltro]=useState("");
+  const [error,setError]=useState("");
+  const [aviso,setAviso]=useState("");
+  const [ocupado,setOcupado]=useState(false);
+  const [confirmacion,setConfirmacion]=useState(null);
+  const dialogoRef=useRef(null);
+  useEffect(()=>{
+    const dialogo=dialogoRef.current;
+    if(confirmacion && dialogo && !dialogo.open) dialogo.showModal();
+    if(!confirmacion && dialogo?.open) dialogo.close();
+  },[confirmacion]);
+  const [segundos,setSegundos]=useState({total:0,pregunta:0});
+  const [plazos,setPlazos]=useState({total:null,pregunta:null});
+  const faseRef=useRef(fase),preguntaRef=useRef(null),pendienteRef=useRef(null),accionRef=useRef(false);
+  function cambiarFase(nueva) { faseRef.current=nueva; setFase(nueva); }
 
-export default function Concursos({
-  volver,
-  autorizacion,
-  idEstudiante,
-}) {
-  const [concursos, setConcursos] = useState([]);
-  const [estados, setEstados] = useState({});
-  const [cargando, setCargando] = useState(true);
+  const req=useCallback(async(ruta,opciones={})=>{
+    const r=await apiFetch(`${API}${ruta}`,{...opciones,headers:{Accept:"application/json",
+      ...(opciones.body?{"Content-Type":"application/json"}:{}),
+      ...(autorizacion?{Authorization:autorizacion}:{}),...opciones.headers}});
+    if(!r.ok) {
+      let mensaje=`Error HTTP ${r.status}`;
+      try{const d=await r.json(); mensaje=d.message||d.mensaje||d.detail||mensaje;}catch{}
+      const e=new Error(mensaje); e.status=r.status; throw e;
+    }
+    return r.status===204?null:r.json();
+  },[autorizacion]);
 
-  const [concurso, setConcurso] = useState(null);
-  const [intento, setIntento] = useState(null);
-  const [preguntas, setPreguntas] = useState([]);
-  const [respuestas, setRespuestas] = useState({});
-  const [indice, setIndice] = useState(0);
-  const [resultado, setResultado] = useState(null);
+  const cargar=useCallback(async()=>{
+    try{
+      const original=await req("/api/concursos");
+      let metadatos=[];try{metadatos=await req("/api/concursos-web/niveles");}catch{}
+      const lista=original.map(c=>({...c,...metadatos.find(m=>Number(m.idConcurso)===Number(c.idConcurso))})).sort((a,b)=>b.idConcurso-a.idConcurso);
+      const pares=await Promise.all(lista.map(async x=>{
+        try{return [x.idConcurso,await req(`/api/intentos/estado/${x.idConcurso}`)];}
+        catch(e){return [x.idConcurso,{error:e.message}];}
+      }));
+      setCatalogo(lista);setEstados(Object.fromEntries(pares));
+    }catch(e){setError(`No se pudieron cargar los concursos: ${e.message}`);}
+  },[req]);
+  useEffect(()=>{cargar();},[cargar]);
 
-  const [ranking, setRanking] = useState([]);
-  const [rankingVisible, setRankingVisible] = useState(false);
-  const [cargandoRanking, setCargandoRanking] = useState(false);
+  function fijarPlazos(estado) {
+    const now=Date.now();
+    const actual=estado.preguntas?.find(p=>p.idPregunta===estado.preguntaActual);
+    setPlazos({
+      total:now+(estado.segundosConcursoRestantes||0)*1000,
+      pregunta:actual?now+(actual.segundosRestantes||0)*1000:null
+    });
+    setSegundos({total:estado.segundosConcursoRestantes||0,pregunta:actual?.segundosRestantes||0});
+  }
+  useEffect(()=>{
+    if(!intento||fase==="resultado"||fase==="catalogo"||fase==="ranking")return;
+    const tick=()=>setSegundos({
+      total:plazos.total?Math.max(0,Math.ceil((plazos.total-Date.now())/1000)):0,
+      pregunta:plazos.pregunta?Math.max(0,Math.ceil((plazos.pregunta-Date.now())/1000)):0
+    });
+    tick();const id=setInterval(tick,250);return()=>clearInterval(id);
+  },[intento,fase,plazos]);
 
-  const [fechaLimite, setFechaLimite] = useState(null);
-  const [restante, setRestante] = useState(0);
-
-  const [procesando, setProcesando] = useState(false);
-  const [guardando, setGuardando] = useState(false);
-  const [error, setError] = useState("");
-
-  const iniciandoRef = useRef(false);
-  const finalizandoRef = useRef(false);
-
-  // ==========================================
-  // PETICIONES AL BACKEND
-  // ==========================================
-
-  const peticion = useCallback(
-    async (ruta, opciones = {}) => {
-      const respuesta = await fetch(`${API}${ruta}`, {
-        ...opciones,
-        headers: {
-          Accept: "application/json",
-          ...(opciones.body
-            ? { "Content-Type": "application/json" }
-            : {}),
-          ...(autorizacion
-            ? { Authorization: autorizacion }
-            : {}),
-          ...opciones.headers,
-        },
-      });
-
-      if (!respuesta.ok) {
-        const err = new Error(
-          `Error del servidor: ${respuesta.status}`
-        );
-        err.status = respuesta.status;
-        throw err;
+  async function obtenerResultado(id) {
+    const r=await req(`/api/intentos/${id}/resultado`);
+    setResultado(r);cambiarFase("resultado");setControl(null);setPlazos({total:null,pregunta:null});return r;
+  }
+  async function sincronizar(id,lista) {
+    const actual=await resolverControlConcurso(req,id,lista.length,()=>document.visibilityState!=="hidden");
+    if(actual.tipo==="resultado") { await obtenerResultado(id); return; }
+    if(actual.tipo==="finalizar") {
+      try { const r=await req(`/api/intentos/${id}/finalizar`,{method:"POST"});setResultado(r);cambiarFase("resultado");setControl(null);setPlazos({total:null,pregunta:null}); }
+      catch(e){if(e.status===409) await obtenerResultado(id);else throw e;}
+      return;
+    }
+    setControl(actual.estado);fijarPlazos(actual.estado);
+    preguntaRef.current=actual.estado.preguntaActual;
+    setSeleccion(null);setAviso(avisoControlConcurso(actual.estado));
+    cambiarFase(actual.tipo==="pregunta"?"pregunta":"suspendido");
+  }
+  function falloRecuperable(e) {setError(e.message);cambiarFase("recuperacion");}
+  async function abrir(item,recuperar) {
+    if(accionRef.current)return;accionRef.current=true;setOcupado(true);setError("");cambiarFase("cargando");
+    try{
+      const est=await req(`/api/intentos/estado/${item.idConcurso}`);
+      let id=est.idIntentoActivo,numero=est.numeroIntento;
+      if(!id){
+        if(recuperar||!est.puedeParticipar)throw new Error("No tienes participaciones disponibles");
+        const nuevo=await req("/api/intentos",{method:"POST",body:JSON.stringify({idConcurso:item.idConcurso,idEstudiante})});
+        id=nuevo.idIntento;numero=nuevo.numeroIntento;
       }
-
-      if (respuesta.status === 204) return null;
-
-      return respuesta.json();
-    },
-    [autorizacion]
-  );
-
-  // ==========================================
-  // CATALOGO + ESTADOS DE CADA CONCURSO
-  // ==========================================
-
-  const cargarConcursos = useCallback(async () => {
-    setCargando(true);
-    setError("");
-
-    try {
-      const lista = await peticion("/api/concursos");
-
-      const resultados = await Promise.all(
-        lista.map(async (item) => {
-          try {
-            const estado = await peticion(
-              `/api/intentos/estado/${item.idConcurso}`
-            );
-
-            return [item.idConcurso, estado];
-          } catch {
-            return [item.idConcurso, null];
+      const lista=await req(`/api/intentos/${id}/preguntas`);
+      setConcurso(item);setPreguntas(lista);setIntento({idIntento:id,numeroIntento:numero});setResultado(null);
+      await sincronizar(id,lista);
+    }catch(e){cambiarFase("catalogo");setIntento(null);await cargar();setError(`No se pudo abrir el concurso: ${e.message}. Puedes reabrirlo para recuperar el intento.`);}
+    finally{accionRef.current=false;setOcupado(false);}
+  }
+  async function continuar() {
+    if(accionRef.current||!intento)return;
+    accionRef.current=true;setOcupado(true);setError("");cambiarFase("cargando");
+    try{await sincronizar(intento.idIntento,preguntas);}
+    catch(e){falloRecuperable(e);}
+    finally{accionRef.current=false;setOcupado(false);}
+  }
+  async function confirmar() {
+    if(accionRef.current||seleccion==null||!control?.preguntaActual)return;
+    accionRef.current=true;setOcupado(true);setError("");cambiarFase("cargando");
+    const id=control.preguntaActual;
+    try{
+      await req(`/api/intentos/${intento.idIntento}/control/${id}/responder`,{
+        method:"POST",body:JSON.stringify({idPregunta:id,idOpcion:seleccion})});
+    }catch(e){setError(`Se verificará la respuesta: ${e.message}`);}
+    try{await sincronizar(intento.idIntento,preguntas);}catch(e){falloRecuperable(e);}
+    finally{accionRef.current=false;setOcupado(false);}
+  }
+  // Los relojes y puntos son autoritativos en Spring/MariaDB.
+  useEffect(()=>{
+    if(fase!=="pregunta"||!intento||accionRef.current)return;
+    if(segundos.total!==0&&segundos.pregunta!==0)return;
+    accionRef.current=true;cambiarFase("cargando");
+    sincronizar(intento.idIntento,preguntas).catch(falloRecuperable)
+      .finally(()=>{accionRef.current=false;});
+  },[fase,intento,segundos.total,segundos.pregunta,preguntas]);
+  // Una salida penaliza la pregunta activa. No se inicia otra mientras la pestaña esté oculta.
+  useEffect(()=>{
+    if(!intento)return;
+    const alCambiar=async()=>{
+      if(document.visibilityState==="hidden"){
+        if(faseRef.current!=="pregunta"||preguntaRef.current==null||accionRef.current||pendienteRef.current)return;
+        const id=preguntaRef.current;cambiarFase("suspendido");setSeleccion(null);
+        pendienteRef.current=req(`/api/intentos/${intento.idIntento}/control/${id}/penalizar`,{
+          method:"POST",keepalive:true}).then(()=>({ok:true}),e=>({ok:false,error:e}));
+        return;
+      }
+      if(!pendienteRef.current&&faseRef.current!=="suspendido")return;
+      if(accionRef.current)return;
+      accionRef.current=true;
+      cambiarFase("cargando");setError("");
+      try{
+        if(pendienteRef.current){
+          const p=pendienteRef.current;const respuesta=await p;pendienteRef.current=null;
+          if(!respuesta.ok){
+            // El servidor puede haber guardado la penalización aunque se perdiera la respuesta.
+            const estado=await req(`/api/intentos/${intento.idIntento}/control`);
+            if(!estado.finalizado&&estado.preguntaActual===preguntaRef.current){
+              await req(`/api/intentos/${intento.idIntento}/control/${preguntaRef.current}/penalizar`,{method:"POST"});
+            }
           }
-        })
-      );
-
-      setConcursos(lista);
-      setEstados(Object.fromEntries(resultados));
-    } catch {
-      setError(
-        "No se pudo cargar el catálogo de concursos."
-      );
-    } finally {
-      setCargando(false);
-    }
-  }, [peticion]);
-
-  useEffect(() => {
-    cargarConcursos();
-  }, [cargarConcursos]);
-
-  // ==========================================
-  // TEMPORIZADOR
-  // ==========================================
-
-  useEffect(() => {
-    if (!intento || resultado || fechaLimite === null) {
-      return;
-    }
-
-    function actualizarTiempo() {
-      const segundos = Math.max(
-        0,
-        Math.ceil((fechaLimite - Date.now()) / 1000)
-      );
-
-      setRestante(segundos);
-    }
-
-    actualizarTiempo();
-
-    const intervalo = setInterval(actualizarTiempo, 500);
-
-    return () => clearInterval(intervalo);
-  }, [intento, resultado, fechaLimite]);
-
-  function configurarTiempo(segundos) {
-    const segundosValidos = Math.max(
-      0,
-      Number(segundos) || 0
-    );
-
-    setRestante(segundosValidos);
-    setFechaLimite(Date.now() + segundosValidos * 1000);
-  }
-
-  function formatoTiempo(segundos) {
-    const minutos = Math.floor(segundos / 60);
-    const restanteSegundos = segundos % 60;
-
-    return (
-      String(minutos).padStart(2, "0") +
-      ":" +
-      String(restanteSegundos).padStart(2, "0")
-    );
-  }
-
-  // ==========================================
-  // RECUPERAR RESULTADO
-  // ==========================================
-
-  const consultarResultado = useCallback(
-    async (idIntento) => {
-      const datos = await peticion(
-        `/api/intentos/${idIntento}/resultado`
-      );
-
-      setResultado(datos);
-      return datos;
-    },
-    [peticion]
-  );
-
-  // ==========================================
-  // FINALIZAR CONCURSO
-  // ==========================================
-
-  const finalizar = useCallback(async () => {
-    if (
-      !intento ||
-      resultado ||
-      finalizandoRef.current
-    ) {
-      return;
-    }
-
-    finalizandoRef.current = true;
-    setProcesando(true);
-    setError("");
-
-    try {
-      const datos = await peticion(
-        `/api/intentos/${intento.idIntento}/finalizar`,
-        { method: "POST" }
-      );
-
-      setResultado(datos);
-    } catch {
-      try {
-        await consultarResultado(intento.idIntento);
-      } catch {
-        setError(
-          "No se pudo finalizar o recuperar el resultado. " +
-          "Comprueba la conexión."
-        );
-      }
-    } finally {
-      setProcesando(false);
-      finalizandoRef.current = false;
-    }
-  }, [intento, resultado, peticion, consultarResultado]);
-
-  useEffect(() => {
-    if (
-      intento &&
-      !resultado &&
-      fechaLimite !== null &&
-      restante === 0 &&
-      !guardando
-    ) {
-      finalizar();
-    }
-  }, [
-    intento,
-    resultado,
-    fechaLimite,
-    restante,
-    guardando,
-    finalizar,
-  ]);
-
-  // ==========================================
-  // RECUPERAR INTENTO ACTIVO
-  // ==========================================
-
-  async function continuar(item) {
-    if (procesando || iniciandoRef.current) return;
-
-    setProcesando(true);
-    setError("");
-
-    try {
-      // Consultar nuevamente para tener datos actuales.
-      const estado = await peticion(
-        `/api/intentos/estado/${item.idConcurso}`
-      );
-
-      setEstados((anteriores) => ({
-        ...anteriores,
-        [item.idConcurso]: estado,
-      }));
-
-      if (!estado.idIntentoActivo) {
-        setError(
-          "Ya no existe un intento activo para continuar."
-        );
-        return;
-      }
-
-      const intentoRecuperado = {
-        idIntento: estado.idIntentoActivo,
-        idEstudiante,
-        idConcurso: item.idConcurso,
-        numeroIntento: estado.numeroIntento,
-        estado: "EN_CURSO",
-      };
-
-      const preguntasRecuperadas = await peticion(
-        `/api/intentos/${estado.idIntentoActivo}/preguntas`
-      );
-
-      setConcurso(item);
-      setIntento(intentoRecuperado);
-      setPreguntas(preguntasRecuperadas);
-      setRespuestas(estado.respuestasGuardadas || {});
-      setIndice(0);
-      setResultado(null);
-      setRankingVisible(false);
-
-      // El tiempo se recupera desde MariaDB.
-      configurarTiempo(estado.segundosRestantes);
-    } catch {
-      setError(
-        "No se pudo recuperar el concurso. " +
-        "Intenta nuevamente desde el catálogo."
-      );
-    } finally {
-      setProcesando(false);
-    }
-  }
-
-  // ==========================================
-  // INICIAR PARTICIPACION
-  // ==========================================
-
-  async function participar(item) {
-    if (procesando || iniciandoRef.current || intento) {
-      return;
-    }
-
-    iniciandoRef.current = true;
-    setProcesando(true);
-    setError("");
-
-    let creado = null;
-
-    try {
-      const estadoActual = await peticion(
-        `/api/intentos/estado/${item.idConcurso}`
-      );
-
-      setEstados((anteriores) => ({
-        ...anteriores,
-        [item.idConcurso]: estadoActual,
-      }));
-
-      if (
-        estadoActual.idIntentoActivo ||
-        !estadoActual.puedeParticipar
-      ) {
-        setError(
-          estadoActual.idIntentoActivo
-            ? "Ya tienes un concurso en curso. " +
-              "Utiliza Continuar concurso."
-            : "No tienes intentos disponibles."
-        );
-        return;
-      }
-
-      const inicioLocal = Date.now();
-
-      creado = await peticion("/api/intentos", {
-        method: "POST",
-        body: JSON.stringify({
-          idEstudiante,
-          idConcurso: item.idConcurso,
-        }),
-      });
-
-      setConcurso(item);
-      setIntento(creado);
-      setPreguntas([]);
-      setRespuestas({});
-      setIndice(0);
-      setResultado(null);
-      setRankingVisible(false);
-
-      // Aproximación local inicial.
-      // Al continuar, la hora procede del servidor.
-      const tiempoInicial = Math.max(
-        0,
-        item.duracionMinutos * 60 -
-          Math.ceil((Date.now() - inicioLocal) / 1000)
-      );
-
-      configurarTiempo(tiempoInicial);
-
-      const nuevasPreguntas = await peticion(
-        `/api/intentos/${creado.idIntento}/preguntas`
-      );
-
-      setPreguntas(nuevasPreguntas);
-    } catch (err) {
-      if (creado) {
-        setError(
-          "El intento se creó, pero falló la carga " +
-          "de preguntas. Usa Reintentar carga o " +
-          "vuelve a iniciar sesión para recuperarlo."
-        );
-      } else if (err.status === 409) {
-        setError(
-          "El concurso ya tiene un intento activo " +
-          "o alcanzaste su límite."
-        );
-      } else {
-        setError(
-          "No se pudo iniciar el concurso. " +
-          "Revisa la conexión con Spring Boot."
-        );
-      }
-    } finally {
-      iniciandoRef.current = false;
-      setProcesando(false);
-    }
-  }
-
-  async function recuperarPreguntas() {
-    if (!intento || procesando) return;
-
-    setProcesando(true);
-    setError("");
-
-    try {
-      const datos = await peticion(
-        `/api/intentos/${intento.idIntento}/preguntas`
-      );
-
-      setPreguntas(datos);
-    } catch {
-      try {
-        await consultarResultado(intento.idIntento);
-      } catch {
-        setError(
-          "No se pudieron recuperar las preguntas."
-        );
-      }
-    } finally {
-      setProcesando(false);
-    }
-  }
-
-  // ==========================================
-  // REGISTRAR RESPUESTAS
-  // ==========================================
-
-  async function responder(idPregunta, idOpcion) {
-    if (
-      !intento ||
-      resultado ||
-      procesando ||
-      guardando ||
-      restante === 0
-    ) {
-      return;
-    }
-
-    setGuardando(true);
-    setError("");
-
-    try {
-      await peticion(
-        `/api/intentos/${intento.idIntento}/respuestas`,
-        {
-          method: "POST",
-          body: JSON.stringify({
-            idPregunta,
-            idOpcion,
-          }),
         }
-      );
+        await sincronizar(intento.idIntento,preguntas);
+      }catch(e){falloRecuperable(e);}
+      finally{accionRef.current=false;}
+    };
+    document.addEventListener("visibilitychange",alCambiar);
+    return()=>document.removeEventListener("visibilitychange",alCambiar);
+  },[intento,req,preguntas]);
 
-      setRespuestas((anteriores) => ({
-        ...anteriores,
-        [idPregunta]: idOpcion,
-      }));
-    } catch (err) {
-      if (err.status === 409) {
-        try {
-          await consultarResultado(intento.idIntento);
-        } catch {
-          setError(
-            "El concurso ya no admite respuestas."
-          );
-        }
-      } else {
-        setError(
-          "No se pudo guardar la respuesta."
-        );
-      }
-    } finally {
-      setGuardando(false);
-    }
+  async function mostrarRanking(item) {
+    setError("");setRanking([]);setConcurso(item);cambiarFase("ranking");setCargandoRanking(true);
+    try{setRanking(await req(`/api/concursos-web/ranking/${item.idConcurso}`));}
+    catch(e){setError(e.message);}finally{setCargandoRanking(false);}
   }
-
-  // ==========================================
-  // RANKING
-  // ==========================================
-
-  async function verRanking(item) {
-    if (intento && !resultado) return;
-
-    setConcurso(item);
-    setRanking([]);
-    setRankingVisible(true);
-    setCargandoRanking(true);
-    setError("");
-
-    try {
-      const datos = await peticion(
-        `/api/intentos/ranking/${item.idConcurso}`
-      );
-      setRanking(datos);
-    } catch {
-      setError(
-        "No se pudo consultar la clasificación."
-      );
-    } finally {
-      setCargandoRanking(false);
-    }
+  async function volverCatalogo(){
+    setConcurso(null);setIntento(null);setPreguntas([]);setControl(null);setResultado(null);
+    cambiarFase("catalogo");setError("");setPlazos({total:null,pregunta:null});await cargar();
   }
-
-  function cerrarRanking() {
-    setRankingVisible(false);
-    setError("");
-
-    if (!resultado) setConcurso(null);
-  }
-
-  // ==========================================
-  // NAVEGACION
-  // ==========================================
-
-  function volverCatalogo() {
-    if (intento && !resultado) {
-      setError(
-        "Debes terminar el concurso antes de regresar."
-      );
-      return;
-    }
-
-    setConcurso(null);
-    setIntento(null);
-    setPreguntas([]);
-    setRespuestas({});
-    setIndice(0);
-    setResultado(null);
-    setRankingVisible(false);
-    setRanking([]);
-    setFechaLimite(null);
-    setRestante(0);
-    setError("");
-
-    cargarConcursos();
-  }
-
-  function regresarDashboard() {
-    if (intento && !resultado) {
-      setError(
-        "Tienes un concurso en curso. " +
-        "Finalízalo antes de salir."
-      );
-      return;
-    }
-
-    volver();
-  }
-
-  const pregunta = preguntas[indice];
-
-  const estiloBoton = {
-    borderRadius: "10px",
-    padding: "12px 18px",
-    cursor: "pointer",
-  };
-
-  // ==========================================
-  // INTERFAZ
-  // ==========================================
-
-  return (
-    <div className="concursos-pagina">
-      <header className="concursos-header">
-        <strong>SmartIA 2.0</strong>
-
-        <button
-          className="concurso-regresar"
-          onClick={regresarDashboard}
-        >
-          Volver al dashboard
-        </button>
-      </header>
-
-      <main className="concursos-contenido">
-        <div className="concursos-titulo">
-          <span>DESAFÍOS EDUCATIVOS</span>
-          <h1>Concursos</h1>
-          <p>
-            Compite en desafíos académicos y demuestra
-            tus conocimientos.
-          </p>
-        </div>
-
-        {error && (
-          <div className="concursos-error">{error}</div>
-        )}
-
-        {/* CLASIFICACION */}
-        {rankingVisible && (
-          <section className="concurso-cuestionario">
-            <span className="concurso-etiqueta">
-              CLASIFICACIÓN
-            </span>
-
-            <h2>🏆 Ranking del concurso</h2>
-            <p>{concurso?.titulo}</p>
-
-            {cargandoRanking ? (
-              <p>Cargando clasificación...</p>
-            ) : ranking.length === 0 ? (
-              <p>No hay resultados registrados todavía.</p>
-            ) : (
-              <div style={{ overflowX: "auto" }}>
-                <table
-                  style={{
-                    width: "100%",
-                    borderCollapse: "collapse",
-                    marginTop: "24px",
-                  }}
-                >
-                  <thead>
-                    <tr>
-                      {[
-                        "Posición",
-                        "Estudiante",
-                        "Puntos",
-                        "Tiempo",
-                        "Intentos",
-                      ].map((titulo) => (
-                        <th
-                          key={titulo}
-                          style={{
-                            padding: "14px",
-                            textAlign: "left",
-                            borderBottom:
-                              "2px solid #d9e2f2",
-                          }}
-                        >
-                          {titulo}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-
-                  <tbody>
-                    {ranking.map((item) => (
-                      <tr key={item.idEstudiante}>
-                        <td style={{ padding: "14px" }}>
-                          {item.posicion === 1
-                            ? "🥇 1.º"
-                            : item.posicion === 2
-                            ? "🥈 2.º"
-                            : item.posicion === 3
-                            ? "🥉 3.º"
-                            : `#${item.posicion}`}
-                        </td>
-
-                        <td style={{ padding: "14px" }}>
-                          {item.estudiante}
-                          {Number(item.idEstudiante) ===
-                            Number(idEstudiante)
-                            ? " (Tú)"
-                            : ""}
-                        </td>
-
-                        <td style={{ padding: "14px" }}>
-                          {item.mejorPuntaje}
-                        </td>
-
-                        <td style={{ padding: "14px" }}>
-                          {item.tiempoSegundos} s
-                        </td>
-
-                        <td style={{ padding: "14px" }}>
-                          {item.intentosRealizados}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            <button
-              style={{ ...estiloBoton, marginTop: "24px" }}
-              onClick={cerrarRanking}
-            >
-              {resultado
-                ? "Volver a mi resultado"
-                : "Volver a concursos"}
-            </button>
-          </section>
-        )}
-
-        {/* CATALOGO */}
-        {!rankingVisible && !intento && (
-          <>
-            <h2>Concursos disponibles</h2>
-
-            {cargando && <p>Cargando concursos...</p>}
-
-            {!cargando && concursos.length === 0 && (
-              <p>No hay concursos disponibles.</p>
-            )}
-
-            <div className="concursos-grid">
-              {concursos.map((item) => {
-                const estado = estados[item.idConcurso];
-
-                const tieneActivo =
-                  Boolean(estado?.idIntentoActivo);
-
-                const puedeParticipar =
-                  estado?.puedeParticipar === true;
-
-                const etiqueta = tieneActivo
-                  ? "Continuar concurso"
-                  : !estado
-                  ? "Estado no disponible"
-                  : puedeParticipar
-                  ? "Participar"
-                  : "Intentos agotados";
-
-                const deshabilitado =
-                  cargando ||
-                  procesando ||
-                  !estado ||
-                  (!tieneActivo && !puedeParticipar);
-
-                return (
-                  <article
-                    className="concurso-card"
-                    key={item.idConcurso}
-                  >
-                    <span className="concurso-etiqueta">
-                      CONCURSO
-                    </span>
-
-                    <h3>{item.titulo}</h3>
-                    <p>{item.descripcion}</p>
-
-                    <div className="concurso-datos">
-                      <span>
-                        Duración: {item.duracionMinutos} min
-                      </span>
-                      <span>
-                        Máximo de intentos: {item.maxIntentos}
-                      </span>
-                    </div>
-
-                    {estado && (
-                      <p
-                        style={{
-                          marginTop: "12px",
-                          fontSize: "14px",
-                        }}
-                      >
-                        Intentos disponibles:{" "}
-                        <strong>
-                          {estado.intentosDisponibles}
-                        </strong>
-                        {" de "}
-                        {estado.maxIntentos}
-                      </p>
-                    )}
-
-                    <div
-                      style={{
-                        display: "flex",
-                        flexWrap: "wrap",
-                        gap: "12px",
-                        marginTop: "16px",
-                      }}
-                    >
-                      <button
-                        disabled={deshabilitado}
-                        onClick={() =>
-                          tieneActivo
-                            ? continuar(item)
-                            : participar(item)
-                        }
-                      >
-                        {etiqueta}
-                      </button>
-
-                      <button
-                        className="concurso-secundario"
-                        onClick={() => verRanking(item)}
-                        disabled={procesando}
-                      >
-                        Ver clasificación
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-
-            {!cargando &&
-              concursos.some(
-                (item) => !estados[item.idConcurso]
-              ) && (
-                <button
-                  style={{
-                    ...estiloBoton,
-                    marginTop: "20px",
-                  }}
-                  onClick={cargarConcursos}
-                >
-                  Reintentar consulta de estados
-                </button>
-              )}
-          </>
-        )}
-
-        {/* PARTICIPACION */}
-        {!rankingVisible && intento && !resultado && (
-          <section className="concurso-cuestionario">
-            <div className="concurso-detalle">
-              <div>
-                <span className="concurso-etiqueta">
-                  CONCURSO EN CURSO
-                </span>
-                <h2>{concurso?.titulo}</h2>
-              </div>
-
-              <div className="concurso-datos">
-                <span>
-                  Tiempo restante:{" "}
-                  <strong>
-                    {formatoTiempo(restante)}
-                  </strong>
-                </span>
-
-                <span>
-                  Intento N.º {intento.numeroIntento}
-                </span>
-              </div>
-            </div>
-
-            <div className="concurso-aviso">
-              Las respuestas se guardan automáticamente.
-              Si vuelves a iniciar sesión, podrás continuar
-              mientras el intento siga activo.
-            </div>
-
-            {pregunta ? (
-              <>
-                <div className="concurso-progreso">
-                  Pregunta {indice + 1} de {preguntas.length}
-                </div>
-
-                <div className="concurso-pregunta">
-                  <p>{pregunta.puntos} puntos</p>
-                  <h2>{pregunta.enunciado}</h2>
-                </div>
-
-                <div className="concurso-opciones">
-                  {pregunta.opciones.map((opcion, i) => {
-                    const seleccionada =
-                      Number(
-                        respuestas[pregunta.idPregunta]
-                      ) === Number(opcion.idOpcion);
-
-                    return (
-                      <button
-                        type="button"
-                        key={opcion.idOpcion}
-                        className="concurso-opcion"
-                        disabled={
-                          procesando ||
-                          guardando ||
-                          restante === 0
-                        }
-                        onClick={() =>
-                          responder(
-                            pregunta.idPregunta,
-                            opcion.idOpcion
-                          )
-                        }
-                        style={{
-                          width: "100%",
-                          textAlign: "left",
-                          background: seleccionada
-                            ? "#e5ecff"
-                            : "#fff",
-                          border: seleccionada
-                            ? "2px solid #3553cc"
-                            : "1px solid #d6e0f0",
-                        }}
-                      >
-                        <strong>
-                          {String.fromCharCode(65 + i)}
-                        </strong>
-                        {" "}
-                        {opcion.texto}
-                        {seleccionada && " ✓"}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="concurso-acciones">
-                  <button
-                    className="concurso-secundario"
-                    disabled={indice === 0 || guardando}
-                    onClick={() =>
-                      setIndice((actual) => actual - 1)
-                    }
-                  >
-                    Anterior
-                  </button>
-
-                  {indice < preguntas.length - 1 ? (
-                    <button
-                      disabled={guardando}
-                      onClick={() =>
-                        setIndice((actual) => actual + 1)
-                      }
-                    >
-                      Siguiente
-                    </button>
-                  ) : (
-                    <button
-                      disabled={guardando || procesando}
-                      onClick={finalizar}
-                    >
-                      {procesando
-                        ? "Finalizando..."
-                        : "Finalizar concurso"}
-                    </button>
-                  )}
-                </div>
-
-                <p>
-                  Respuestas guardadas:{" "}
-                  {Object.keys(respuestas).length} de{" "}
-                  {preguntas.length}
-                </p>
-              </>
-            ) : (
-              <div className="concurso-aviso">
-                <p>
-                  Las preguntas no se pudieron cargar.
-                </p>
-
-                <button
-                  disabled={procesando}
-                  onClick={recuperarPreguntas}
-                >
-                  Reintentar carga
-                </button>
-
-                <button
-                  disabled={procesando}
-                  onClick={finalizar}
-                >
-                  Finalizar intento
-                </button>
-              </div>
-            )}
-          </section>
-        )}
-
-        {/* RESULTADO */}
-        {!rankingVisible && resultado && (
-          <section className="concurso-cuestionario">
-            <span className="concurso-etiqueta">
-              CONCURSO FINALIZADO
-            </span>
-
-            <h2>🏆 Resultado del concurso</h2>
-            <p>{concurso?.titulo}</p>
-
-            <h1>{resultado.puntaje} puntos</h1>
-
-            <p>
-              Respuestas correctas:{" "}
-              {resultado.respuestasCorrectas}
-            </p>
-
-            <p>
-              Total de preguntas:{" "}
-              {resultado.totalPreguntas}
-            </p>
-
-            <p>Estado: {resultado.estado}</p>
-
-            <div
-              style={{
-                display: "flex",
-                gap: "12px",
-                flexWrap: "wrap",
-                marginTop: "24px",
-              }}
-            >
-              <button
-                style={estiloBoton}
-                onClick={() => verRanking(concurso)}
-              >
-                🏆 Ver clasificación
-              </button>
-
-              <button
-                style={estiloBoton}
-                className="concurso-secundario"
-                onClick={volverCatalogo}
-              >
-                Volver a concursos
-              </button>
-            </div>
-          </section>
-        )}
-      </main>
-    </div>
-  );
+  const pregunta=preguntas.find(p=>p.idPregunta===control?.preguntaActual);
+  const indice=preguntas.findIndex(p=>p.idPregunta===control?.preguntaActual);
+  const boton={background:"var(--sm-action,#43358c)",color:"white",border:0,borderRadius:10,padding:"12px 18px",cursor:"pointer"};
+  return <div className="concursos-pagina">
+    <main className="concursos-contenido">
+      <div className="concursos-titulo"><span>DESAFÍOS EDUCATIVOS</span><h1>Concursos</h1>
+      <p>Compite en desafíos académicos y demuestra tus conocimientos.</p>
+      {["pregunta", "recuperacion", "suspendido", "cargando"].includes(fase) && <button type="button" className="smartia-volver-local" disabled={ocupado||fase==="cargando"||fase==="suspendido"} onClick={volverCatalogo}>← Volver a concursos</button>}</div>
+      {error&&<div className="concursos-error" role="alert">{error}</div>}
+      {fase==="catalogo"&&<><h2>Concursos disponibles</h2><label className="concurso-filtro">Dificultad <select value={nivelFiltro} onChange={e=>setNivelFiltro(e.target.value)}><option value="">Todas</option>{niveles.slice(1).map((n,i)=><option key={n} value={i+1}>{n}</option>)}</select></label><div className="concursos-grid">
+        {catalogo.filter(item=>!nivelFiltro||String(item.nivel)===nivelFiltro).map(item=>{const e=estados[item.idConcurso];return <article className="concurso-card" key={item.idConcurso}>
+          <span className="concurso-etiqueta">CONCURSO</span><h3>{item.titulo}</h3><p>{item.descripcion}</p>
+          <div className="concurso-datos"><span>{item.area||"General"} · {niveles[item.nivel]||"Sin nivel"}</span><span>Duración total: {item.duracionMinutos} min</span>
+            <span>Tres oportunidades por concurso</span></div>
+          <p>Disponibles: {e?.intentosDisponibles??"—"} de {e?.maxIntentos??3} · Se renuevan 24 h después del tercer inicio</p>{e?.error&&<p style={{color:"var(--sm-fg-b91c1c,#a33130)"}}>Estado no disponible: {e.error}</p>}
+          <div style={{display:"flex",gap:12,flexWrap:"wrap"}}>
+            <button style={boton} disabled={!e||(!e.puedeParticipar&&!e.idIntentoActivo)||ocupado}
+              onClick={()=>e.idIntentoActivo?abrir(item,true):setConfirmacion(item)}>
+              {e?.idIntentoActivo?"Continuar concurso":e?.puedeParticipar?"Participar":e?.intentosDisponibles===0?"Intentos agotados":"No disponible"}</button>
+            <button style={boton} onClick={()=>mostrarRanking(item)}>Ver clasificación</button>
+          </div></article>})}</div></>}
+      {fase==="cargando"&&<section className="concurso-cuestionario"><h2>Comprobando estado...</h2></section>}
+      {(fase==="pregunta"||fase==="recuperacion"||fase==="suspendido")&&<section className="concurso-cuestionario">
+        <div className="concurso-detalle"><div><span className="concurso-etiqueta">CONCURSO EN CURSO</span>
+          <h2>{concurso?.titulo}</h2><p>{concurso?.descripcion}</p></div><div className="concurso-datos">
+          <span>Tiempo total: <strong>{tiempo(segundos.total)}</strong></span>
+          <span>Intento histórico N.º {intento?.numeroIntento}</span></div></div>
+        {fase==="recuperacion"?<div className="concurso-recuperacion" role="status">
+          <p>No se pudo sincronizar el intento. El reloj del concurso sigue avanzando.</p>
+          <button style={boton} onClick={continuar} disabled={ocupado}>Recuperar intento</button>
+        </div>:fase==="suspendido"?<p role="status">Recuperando el concurso al regresar a la pestaña…</p>:
+        pregunta?<>{aviso&&<div className="concurso-aviso-transicion" role="status">{aviso}</div>}<div className="concurso-progreso">Pregunta {indice+1} de {preguntas.length}</div>
+          <h3>Tiempo de esta pregunta: {tiempo(segundos.pregunta)}</h3>
+          <p>Si se agota el tiempo o cambias de pestaña, solo esta pregunta recibe 0 puntos.</p>
+          <>{concurso?.contenidoLectura&&<div className="concurso-pregunta"><strong>Texto de lectura</strong><p style={{whiteSpace:"pre-wrap"}}>{concurso.contenidoLectura}</p></div>}</><div className="concurso-pregunta"><p>{pregunta.puntos} puntos</p><h2>{pregunta.enunciado}</h2></div>
+          <ImagenPractica tipo="concurso" id={pregunta.idPregunta}/><div className="concurso-opciones">{pregunta.opciones.map(op=><button
+            key={op.idOpcion} type="button" className="concurso-opcion" aria-pressed={seleccion===op.idOpcion} disabled={ocupado||segundos.total===0||segundos.pregunta===0}
+            onClick={()=>setSeleccion(op.idOpcion)}>
+            {op.texto}</button>)}</div>
+          <div className="concurso-acciones smartia-acciones-pregunta" style={{justifyContent:"flex-end"}}><button style={boton}
+            disabled={seleccion==null||ocupado||segundos.total===0||segundos.pregunta===0}
+            onClick={confirmar}>{indice===preguntas.length-1?"Confirmar y finalizar":"Confirmar y continuar"}</button></div></>:
+          <p>Recuperando la pregunta...</p>}
+      </section>}
+      {fase==="resultado"&&<section className="concurso-cuestionario"><h2 className="smartia-resultado-titulo"><Icono nombre="CONCURSOS"/> Concurso finalizado</h2>
+        <p>{concurso?.titulo}</p><div className="concurso-resumen"><div><span>Puntaje obtenido</span><strong>{resultado?.puntaje??0} pts</strong></div><div><span>Respuestas correctas</span><strong>{resultado?.respuestasCorrectas??0} / {resultado?.totalPreguntas??0}</strong></div></div><div className="smartia-revision"><Revision tipo="concurso" id={intento?.idIntento} auth={autorizacion}/></div>
+        <div style={{display:"flex",gap:12,flexWrap:"wrap"}}>
+          <button style={boton} onClick={()=>mostrarRanking(concurso)}>Ver clasificación</button>
+          <button style={boton} onClick={volverCatalogo}>Volver a concursos</button></div></section>}
+      {fase==="ranking"&&<section className="concurso-cuestionario"><h2 className="smartia-resultado-titulo"><Icono nombre="CONCURSOS"/> Ranking de {concurso?.titulo}</h2>
+        <p>Se ordena por mejor puntaje y, en caso de empate, menor tiempo. Se muestra el colegio de la matrícula activa actual. Los nombres se sustituyen por alias.</p>{cargandoRanking&&<p>Cargando clasificación…</p>}{!cargandoRanking&&!error&&!ranking.length&&<p>Aún no hay participaciones finalizadas.</p>}<div className="concurso-ranking-tabla" style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse"}}><thead><tr>
+          {["Posición","Participante","Colegio","Puntos","Tiempo","Intentos"].map(t=><th key={t} style={{padding:14,textAlign:"left"}}>{t}</th>)}
+          </tr></thead><tbody>{ranking.map(r=><tr key={r.posicion} className={r.esMio?"concurso-mi-posicion":""}>
+            <td style={{padding:14}}><span className={"concurso-posicion"+(r.posicion<=3?" top":"")}>{r.posicion}</span></td><td style={{padding:14}}>{r.estudiante}{r.esMio?" (Tú)":""}</td><td style={{padding:14}}>{r.colegio}</td>
+            <td style={{padding:14}}>{r.mejorPuntaje}</td><td style={{padding:14}}>{r.tiempoSegundos} s</td>
+            <td style={{padding:14}}>{r.intentosRealizados}</td></tr>)}</tbody></table></div>
+        <div className="concurso-acciones"><button style={boton} onClick={resultado?()=>cambiarFase("resultado"):volverCatalogo}>Volver</button></div></section>}
+    </main>
+    <dialog ref={dialogoRef} className="concurso-confirmacion" onCancel={()=>setConfirmacion(null)} aria-labelledby="confirmar-concurso-titulo">
+      {confirmacion && <><Icono nombre="CONCURSOS"/><h2 id="confirmar-concurso-titulo">¿Iniciar concurso?</h2><p><strong>{confirmacion.titulo}</strong></p>
+        <p>Duración total: {confirmacion.duracionMinutos} minutos. Al iniciar se consumirá una oportunidad de este concurso. El cronómetro comenzará y seguirá avanzando aunque salgas.</p>
+        <div className="concurso-confirmacion-acciones"><button type="button" className="concurso-cancelar" autoFocus onClick={()=>setConfirmacion(null)}>Cancelar</button><button type="button" style={boton} onClick={()=>{const item=confirmacion;setConfirmacion(null);abrir(item,false);}}>Iniciar concurso</button></div></>}
+    </dialog></div>;
 }
