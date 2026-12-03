@@ -43,7 +43,25 @@ if ($env:SMARTIA_ADMIN_EMAIL) {
     $env:SMARTIA_ADMIN_PASSWORD=LeerClave 'Contraseña del nuevo ADMIN (12 a 72 caracteres)'
 } else { $env:SMARTIA_BOOTSTRAP_ADMIN_ENABLED='false' }
 if (-not $env:GEMINI_API_KEY) { $env:GEMINI_API_KEY=LeerClave 'Clave privada Gemini para Kairos (Enter para iniciar sin IA)' }
-$jar=Join-Path $PSScriptRoot 'compilados/SmartIA.jar'
+Write-Host 'Compilando backend Spring Boot...'
+Push-Location (Join-Path $PSScriptRoot 'backend/usuario-springboot')
+try {
+    & .\mvnw.cmd clean package -DskipTests
+    if ($LASTEXITCODE -ne 0) {
+        throw 'No se pudo compilar Spring Boot.'
+    }
+
+    $jars = @(Get-ChildItem .\target -Filter '*.jar' -File |
+        Where-Object { $_.Name -notmatch 'sources|javadoc|plain' })
+
+    if ($jars.Count -ne 1) {
+        throw 'No se encontro un unico JAR ejecutable.'
+    }
+
+    $jar = $jars[0].FullName
+} finally {
+    Pop-Location
+}
 Write-Host 'Abriendo Spring Boot en 8081. Deja esta ventana abierta.'
 $spring=Start-Process $java -ArgumentList @('-jar',('"' + $jar + '"')) -PassThru -NoNewWindow
 try {
@@ -60,3 +78,4 @@ try {
     if (-not $spring.HasExited) { Stop-Process -Id $spring.Id }
     Remove-Item Env:SMARTIA_ADMIN_PASSWORD,Env:GEMINI_API_KEY,Env:DB_PASSWORD -ErrorAction SilentlyContinue
 }
+
