@@ -23,13 +23,19 @@ import java.util.Locale;
 @Configuration
 public class SecurityConfig {
 
-    // 1. Verificacion segura de contraseñas mediante BCrypt
+    // ==========================================
+    // 1. CODIFICACION DE CONTRASEÑAS
+    // ==========================================
+
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
-    // 2. Autenticacion de usuarios registrados en MariaDB
+    // ==========================================
+    // 2. AUTENTICACION DESDE MARIADB
+    // ==========================================
+
     @Bean
     public UserDetailsService userDetailsService(
             JdbcTemplate jdbc) {
@@ -40,6 +46,7 @@ public class SecurityConfig {
                 SELECT correo, hash_password, rol
                 FROM usuarios
                 WHERE correo = ?
+                  AND activo = TRUE
                 """,
                 (rs, fila) -> User.builder()
                     .username(rs.getString("correo"))
@@ -54,7 +61,7 @@ public class SecurityConfig {
 
             if (usuarios.isEmpty()) {
                 throw new UsernameNotFoundException(
-                    "Usuario no encontrado"
+                    "Usuario no encontrado o inactivo"
                 );
             }
 
@@ -62,17 +69,20 @@ public class SecurityConfig {
         };
     }
 
-    // 3. Configuracion general de seguridad
+    // ==========================================
+    // 3. CONFIGURACION DE SPRING SECURITY
+    // ==========================================
+
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http) throws Exception {
 
         http
 
-            // Permitir los origenes definidos en CorsConfig
+            // CORS: usar configuracion de CorsConfig
             .cors(Customizer.withDefaults())
 
-            // Solo para las pruebas locales con HTTP Basic
+            // Solo para desarrollo con HTTP Basic
             .csrf(csrf -> csrf.disable())
 
             // API sin sesiones HTTP
@@ -82,83 +92,107 @@ public class SecurityConfig {
                 )
             )
 
-            // Reglas de acceso a los endpoints
+            // ======================================
+            // PERMISOS DE LOS ENDPOINTS
+            // ======================================
+
             .authorizeHttpRequests(auth -> auth
 
-                // ======================================
+                // ==================================
                 // CATALOGOS EDUCATIVOS PUBLICOS
-                // ======================================
+                // ==================================
 
                 .requestMatchers(
-                HttpMethod.GET,
+                    HttpMethod.GET,
                     "/api/areas",
                     "/api/actividades",
-                    "/api/actividades/*/preguntas",
                     "/api/concursos"
                 ).permitAll()
 
-                // ======================================
+                // ==================================
+                // PREGUNTAS PUBLICAS DE MATEMATICAS
+                // ==================================
+
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/api/actividades/*/preguntas"
+                ).permitAll()
+
+                // ==================================
                 // PERFIL DEL USUARIO
-                // ======================================
+                // ==================================
 
                 .requestMatchers(
                     HttpMethod.GET,
                     "/api/usuarios/me"
                 ).authenticated()
 
-                // ======================================
-                // HU-9: DIAGNOSTICO ACADEMICO
-                // ======================================
+                // ==================================
+                // HU-09: DIAGNOSTICO ACADEMICO
+                // ==================================
 
-                // Diagnostico del estudiante autenticado
-                // AccesoEstudianteService verifica propiedad
                 .requestMatchers(
                     HttpMethod.GET,
                     "/api/estudiantes/*/diagnostico"
                 ).hasRole("ESTUDIANTE")
 
-                // ======================================
-                // HU-4: CONCURSOS
-                // HU-2: PRACTICAS EDUCATIVAS
-                // ======================================
+                // ==================================
+                // HU-01 Y HU-02: ACTIVIDADES
+                // ==================================
 
-                // Solo estudiantes autenticados
-                // Los controladores verifican propiedad
                 .requestMatchers(
-                    "/api/intentos",
-                    "/api/intentos/**",
+                    HttpMethod.GET,
+                    "/api/actividades/*/activo"
+                ).hasRole("ESTUDIANTE")
+
+                .requestMatchers(
                     "/api/actividades/intentos",
                     "/api/actividades/intentos/**"
                 ).hasRole("ESTUDIANTE")
 
-                // ======================================
-                // HU-8: SEGUIMIENTO DOCENTE
-                // ======================================
+                // ==================================
+                // HU-04: CONCURSOS Y RANKING
+                // ==================================
 
-                // Solo docentes autenticados
-                // AccesoDocenteService verifica identidad
-                // y asignacion docente-estudiante
+                .requestMatchers(
+                    "/api/intentos",
+                    "/api/intentos/**"
+                ).hasRole("ESTUDIANTE")
+
+                // ==================================
+                // KAIROS: TUTOR CON GEMINI
+                // ==================================
+
+                // Solo estudiantes autenticados
+                // pueden enviar preguntas al tutor.
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/api/kairos/preguntar"
+                ).hasRole("ESTUDIANTE")
+
+                // ==================================
+                // HU-08: SEGUIMIENTO DOCENTE
+                // ==================================
+
                 .requestMatchers(
                     HttpMethod.GET,
                     "/api/docentes/**"
                 ).hasRole("DOCENTE")
 
-                // ======================================
-                // RUTAS RESTANTES
-                // ======================================
+                // ==================================
+                // BLOQUEAR RUTAS NO AUTORIZADAS
+                // ==================================
 
-                // Bloquear operaciones docentes no GET
-                // y otras rutas de estudiantes
                 .requestMatchers(
                     "/api/docentes/**",
                     "/api/estudiantes/**"
                 ).denyAll()
 
-                // Denegar cualquier otra ruta no declarada
+                // Denegar rutas no declaradas
                 .anyRequest().denyAll()
             )
 
-            // HTTP Basic para desarrollo local
+            // HTTP Basic para pruebas locales
             .httpBasic(Customizer.withDefaults());
 
         return http.build();
