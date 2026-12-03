@@ -3,7 +3,10 @@ package com.smartia.usuario.controller;
 
 import com.smartia.usuario.service.ActividadService;
 import com.smartia.usuario.service.AccesoEstudianteService;
+import com.smartia.usuario.service.ControlPreguntaService;
+
 import com.smartia.usuario.service.ActividadService.*;
+import com.smartia.usuario.service.ControlPreguntaService.ControlDTO;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -18,13 +21,16 @@ public class ActividadController {
 
     private final ActividadService servicio;
     private final AccesoEstudianteService acceso;
+    private final ControlPreguntaService control;
 
     public ActividadController(
-            ActividadService servicio,
-            AccesoEstudianteService acceso) {
-
+        ActividadService servicio,
+        AccesoEstudianteService acceso,
+        ControlPreguntaService control
+    ) {
         this.servicio = servicio;
         this.acceso = acceso;
+        this.control = control;
     }
 
     public record IniciarRequest(
@@ -39,24 +45,50 @@ public class ActividadController {
 
     public record Mensaje(String mensaje) {}
 
-    // Consultar preguntas publicas de una actividad
+    public record ActivoDTO(Long idIntentoActividad) {}
+
+    // ======================================
+    // CATALOGO Y PREGUNTAS
+    // ======================================
+
     @GetMapping("/{id}/preguntas")
     public List<PreguntaDTO> preguntas(
-            @PathVariable Long id) {
-
+        @PathVariable Long id
+    ) {
         return servicio.preguntas(id);
     }
 
-    // Iniciar una actividad del estudiante autenticado
+    @GetMapping("/{id}/activo")
+    public ActivoDTO activo(
+        @PathVariable Long id,
+        @RequestParam Long idEstudiante,
+        Authentication authentication
+    ) {
+        acceso.verificarPropietario(
+            authentication,
+            idEstudiante
+        );
+
+        return new ActivoDTO(
+            servicio.intentoActivo(idEstudiante, id)
+        );
+    }
+
+    // ======================================
+    // ACTIVIDADES
+    // ======================================
+
     @PostMapping("/intentos")
     @ResponseStatus(HttpStatus.CREATED)
     public InicioDTO iniciar(
-            @RequestBody IniciarRequest request,
-            Authentication authentication) {
-
-        if (request.idEstudiante() == null ||
-            request.idActividad() == null) {
-
+        @RequestBody IniciarRequest request,
+        Authentication authentication
+    ) {
+        if (
+            request == null ||
+            request.idEstudiante() == null ||
+            request.idActividad() == null
+        ) {
             throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST,
                 "Faltan datos de la actividad"
@@ -74,51 +106,161 @@ public class ActividadController {
         );
     }
 
-    // Registrar respuestas propias
-    @PostMapping("/intentos/{id}/respuestas")
-    public Mensaje responder(
-            @PathVariable Long id,
-            @RequestBody RespuestaRequest request,
-            Authentication authentication) {
+    @GetMapping("/intentos/{id}/estado")
+    public EstadoDTO estado(
+        @PathVariable Long id,
+        Authentication authentication
+    ) {
+        acceso.verificarIntentoActividad(
+            authentication, id
+        );
 
-        if (request.idPregunta() == null ||
-            request.idOpcion() == null) {
+        return servicio.estado(id);
+    }
 
+    @PostMapping("/intentos/{id}/finalizar-lectura")
+    public EstadoDTO finalizarLectura(
+        @PathVariable Long id,
+        Authentication authentication
+    ) {
+        acceso.verificarIntentoActividad(
+            authentication, id
+        );
+
+        return servicio.finalizarLectura(id);
+    }
+
+    @GetMapping("/intentos/{id}/preguntas")
+    public List<PreguntaDTO> preguntasIntento(
+        @PathVariable Long id,
+        Authentication authentication
+    ) {
+        acceso.verificarIntentoActividad(
+            authentication, id
+        );
+
+        return servicio.preguntasIntento(id);
+    }
+
+    // ======================================
+    // HU-05: TIEMPO POR PREGUNTA
+    // ======================================
+
+    @GetMapping("/intentos/{id}/control")
+    public ControlDTO consultarControl(
+        @PathVariable Long id,
+        Authentication authentication
+    ) {
+        acceso.verificarIntentoActividad(
+            authentication, id
+        );
+
+        return control.estado(id);
+    }
+
+    @PostMapping("/intentos/{id}/control/iniciar")
+    public ControlDTO iniciarPregunta(
+        @PathVariable Long id,
+        Authentication authentication
+    ) {
+        acceso.verificarIntentoActividad(
+            authentication, id
+        );
+
+        return control.iniciarSiguiente(id);
+    }
+
+    @PostMapping("/intentos/{id}/control/{preguntaId}/responder")
+    public ControlDTO responderTemporizada(
+        @PathVariable Long id,
+        @PathVariable Long preguntaId,
+        @RequestBody RespuestaRequest request,
+        Authentication authentication
+    ) {
+        acceso.verificarIntentoActividad(
+            authentication, id
+        );
+
+        if (
+            request == null ||
+            request.idOpcion() == null ||
+            request.idPregunta() == null ||
+            !preguntaId.equals(request.idPregunta())
+        ) {
             throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST,
-                "Faltan datos de la respuesta"
+                "Datos de respuesta incorrectos"
             );
         }
 
-        acceso.verificarIntentoActividad(authentication, id);
-
-        servicio.responder(
+        return control.responder(
             id,
-            request.idPregunta(),
+            preguntaId,
             request.idOpcion()
         );
-
-        return new Mensaje("Respuesta guardada");
     }
 
-    // Finalizar la actividad propia
+    // ======================================
+    // HU-06: PENALIZAR SOLO UNA PREGUNTA
+    // ======================================
+
+    @PostMapping("/intentos/{id}/control/{preguntaId}/penalizar")
+    public ControlDTO penalizarPregunta(
+        @PathVariable Long id,
+        @PathVariable Long preguntaId,
+        Authentication authentication
+    ) {
+        acceso.verificarIntentoActividad(
+            authentication, id
+        );
+
+        return control.penalizar(id, preguntaId);
+    }
+
+    // ======================================
+    // RUTA ANTIGUA: NO PERMITIR EVASION
+    // ======================================
+
+    @PostMapping("/intentos/{id}/respuestas")
+    public Mensaje responder(
+        @PathVariable Long id,
+        @RequestBody RespuestaRequest request,
+        Authentication authentication
+    ) {
+        acceso.verificarIntentoActividad(
+            authentication, id
+        );
+
+        throw new ResponseStatusException(
+            HttpStatus.CONFLICT,
+            "Usa el control temporizado de preguntas"
+        );
+    }
+
+    // ======================================
+    // RESULTADOS
+    // ======================================
+
     @PostMapping("/intentos/{id}/finalizar")
     public ResultadoDTO finalizar(
-            @PathVariable Long id,
-            Authentication authentication) {
-
-        acceso.verificarIntentoActividad(authentication, id);
+        @PathVariable Long id,
+        Authentication authentication
+    ) {
+        acceso.verificarIntentoActividad(
+            authentication, id
+        );
 
         return servicio.finalizar(id);
     }
 
-    // Consultar el resultado propio
     @GetMapping("/intentos/{id}/resultado")
     public ResultadoDTO resultado(
-            @PathVariable Long id,
-            Authentication authentication) {
-
-        acceso.verificarIntentoActividad(authentication, id);
+        @PathVariable Long id,
+        Authentication authentication
+    ) {
+        acceso.verificarIntentoActividad(
+            authentication, id
+        );
 
         return servicio.resultado(id);
     }

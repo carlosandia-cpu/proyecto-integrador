@@ -122,6 +122,7 @@ public class SecurityConfig {
                 // PERFIL DEL USUARIO
                 // ==================================
 
+                .requestMatchers(HttpMethod.POST, "/api/usuarios/registro").permitAll()
                 .requestMatchers(
                     HttpMethod.GET,
                     "/api/usuarios/me"
@@ -165,10 +166,25 @@ public class SecurityConfig {
 
                 // Solo estudiantes autenticados
                 // pueden enviar preguntas al tutor.
-                .requestMatchers(
-                    HttpMethod.POST,
-                    "/api/kairos/preguntar"
-                ).hasRole("ESTUDIANTE")
+                .requestMatchers("/api/kairos", "/api/kairos/**").hasRole("ESTUDIANTE")
+
+                // ==================================
+                // ORGANIZACION ESCOLAR Y ADMINISTRACION
+                // ==================================
+                .requestMatchers("/api/admin", "/api/admin/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET,
+                    "/api/escuela/mis-solicitudes",
+                    "/api/escuela/mis-secciones").hasRole("ESTUDIANTE")
+                .requestMatchers(HttpMethod.POST,
+                    "/api/escuela/solicitudes").hasRole("ESTUDIANTE")
+                .requestMatchers("/api/escuela/docente", "/api/escuela/docente/**").hasRole("DOCENTE")
+
+                // ==================================
+                // EVALUACIONES OFICIALES DEL DOCENTE
+                // ==================================
+                .requestMatchers(HttpMethod.GET, "/api/evaluaciones/imagenes/**").hasAnyRole("DOCENTE", "ESTUDIANTE")
+                .requestMatchers("/api/evaluaciones/docente", "/api/evaluaciones/docente/**").hasRole("DOCENTE")
+                .requestMatchers("/api/evaluaciones/estudiante", "/api/evaluaciones/estudiante/**").hasRole("ESTUDIANTE")
 
                 // ==================================
                 // HU-08: SEGUIMIENTO DOCENTE

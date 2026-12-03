@@ -1,0 +1,4 @@
+# Copia este archivo como application-local.properties.
+# NO subas application-local.properties a Git.
+GEMINI_API_KEY=REEMPLAZAR_POR_CLAVE_PROPIA
+KAIROS_MODEL=gemini-3.5-flash-lite

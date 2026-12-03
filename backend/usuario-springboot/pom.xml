@@ -35,6 +35,12 @@
             <artifactId>spring-boot-starter-webmvc</artifactId>
         </dependency>
 
+        <!-- JSON para Kairos y Gemini -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-json</artifactId>
+        </dependency>
+
         <!-- Persistencia con Spring Data JPA -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

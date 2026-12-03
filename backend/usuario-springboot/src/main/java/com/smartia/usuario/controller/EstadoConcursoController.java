@@ -95,7 +95,7 @@ public class EstadoConcursoController {
             );
         }
 
-        int maxIntentos = limites.get(0);
+        int maxIntentos = 3;
 
         // Buscar intentos vencidos que todavía
         // figuran como EN_CURSO.
@@ -123,21 +123,11 @@ public class EstadoConcursoController {
             resultados.cerrarSiVencido(idVencido);
         }
 
-        // Contar todos los intentos, igual que hace
-        // ConcursoIntentoService.iniciar().
-        Integer total = jdbc.queryForObject("""
-            SELECT COUNT(*)
-            FROM intentos_concurso
-            WHERE id_estudiante = ?
-              AND id_concurso = ?
-            """,
-            Integer.class,
-            idEstudiante,
-            idConcurso
-        );
-
-        int utilizados = total == null ? 0 : total;
-        int disponibles = Math.max(0, maxIntentos - utilizados);
+        int utilizados = jdbc.queryForObject("""
+            SELECT COALESCE(MAX(IF(desbloqueo IS NULL OR desbloqueo>NOW(),usadas,0)),0)
+            FROM oportunidades_por_concurso WHERE id_estudiante=? AND id_concurso=?
+            """,Integer.class,idEstudiante,idConcurso);
+        int disponibles = 3-utilizados;
 
         // Buscar un intento que todavía esté activo.
         List<IntentoActivo> activos = jdbc.query("""

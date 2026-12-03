@@ -39,7 +39,8 @@ public class CatalogoController {
         String titulo,
         String descripcion,
         int duracionMinutos,
-        int maxIntentos
+        int maxIntentos,
+        String contenidoLectura
     ) {}
 
     public record OpcionDTO(
@@ -102,7 +103,8 @@ public class CatalogoController {
                 titulo,
                 descripcion,
                 duracion_minutos,
-                max_intentos
+                max_intentos,
+                contenido_lectura
             FROM concursos
             WHERE estado = 'PUBLICADO'
               AND (
@@ -122,7 +124,8 @@ public class CatalogoController {
                 rs.getString("titulo"),
                 rs.getString("descripcion"),
                 rs.getInt("duracion_minutos"),
-                rs.getInt("max_intentos")
+                rs.getInt("max_intentos"),
+                rs.getString("contenido_lectura")
             )
         );
     }

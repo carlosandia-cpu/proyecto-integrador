@@ -165,12 +165,15 @@ public class ConcursoIntentoService {
         int siguiente =
             (utilizados == null ? 0 : utilizados) + 1;
 
-        if (siguiente > concursos.get(0).maxIntentos()) {
-            throw new ResponseStatusException(
-                HttpStatus.CONFLICT,
-                "Limite de intentos alcanzado"
-            );
-        }
+        // Cada estudiante tiene un contador independiente por concurso.
+        // El bloqueo de estudiante y la transaccion mantienen el consumo atomico.
+        jdbc.update("INSERT IGNORE INTO oportunidades_por_concurso(id_estudiante,id_concurso) VALUES(?,?)", estudianteId, concursoId);
+        jdbc.update("UPDATE oportunidades_por_concurso SET usadas=0,desbloqueo=NULL WHERE id_estudiante=? AND id_concurso=? AND desbloqueo<=NOW()", estudianteId, concursoId);
+        int disponibles=jdbc.update("""
+            UPDATE oportunidades_por_concurso SET desbloqueo=IF(usadas=2,DATE_ADD(NOW(),INTERVAL 24 HOUR),NULL),
+                usadas=usadas+1 WHERE id_estudiante=? AND id_concurso=? AND usadas<3
+            """,estudianteId,concursoId);
+        if(disponibles!=1) throw new ResponseStatusException(HttpStatus.CONFLICT,"Agotaste las tres oportunidades de este concurso. Se renuevan 24 horas despues del tercer inicio.");
 
         // ====================================
         // 6. CREAR NUEVO INTENTO

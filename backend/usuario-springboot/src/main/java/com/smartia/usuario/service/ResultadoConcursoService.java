@@ -89,7 +89,7 @@ public class ResultadoConcursoService {
             SELECT
                 COALESCE(SUM(
                     CASE
-                        WHEN o.es_correcta = 1
+                        WHEN (pc.id_control IS NULL OR pc.estado = 'RESPONDIDA') AND o.es_correcta = 1
                         THEN p.puntos
                         ELSE 0
                     END
@@ -97,7 +97,7 @@ public class ResultadoConcursoService {
 
                 COALESCE(SUM(
                     CASE
-                        WHEN o.es_correcta = 1
+                        WHEN (pc.id_control IS NULL OR pc.estado = 'RESPONDIDA') AND o.es_correcta = 1
                         THEN 1
                         ELSE 0
                     END
@@ -120,6 +120,10 @@ public class ResultadoConcursoService {
             LEFT JOIN opciones o
                 ON o.id_opcion = r.id_opcion
 
+            LEFT JOIN control_preguntas_concurso pc
+                ON pc.id_intento = i.id_intento
+               AND pc.id_pregunta = p.id_pregunta
+
             WHERE i.id_intento = ?
             """,
             (rs, fila) -> new ResultadoDTO(
@@ -139,15 +143,22 @@ public class ResultadoConcursoService {
 
     private ResultadoDTO cerrarIntento(Long intentoId) {
 
+        // Al cerrar por vencimiento total, las preguntas activas reciben cero.
+        jdbc.update("""
+            UPDATE control_preguntas_concurso SET estado='VENCIDA',
+              motivo_penalizacion='TIEMPO_CONCURSO_AGOTADO', fin_en=NOW(3)
+            WHERE id_intento=? AND estado='ACTIVA'
+            """,intentoId);
         ResultadoDTO resultado = calcular(intentoId);
 
         jdbc.update("""
-            UPDATE intentos_concurso
-            SET estado = 'FINALIZADO',
-                fin_en = NOW(),
-                puntaje_obtenido = ?
-            WHERE id_intento = ?
-              AND estado = 'EN_CURSO'
+            UPDATE intentos_concurso i
+            JOIN concursos c ON c.id_concurso = i.id_concurso
+            SET i.estado = 'FINALIZADO',
+                i.fin_en = LEAST(NOW(), DATE_ADD(i.inicio_en, INTERVAL c.duracion_minutos MINUTE)),
+                i.puntaje_obtenido = ?
+            WHERE i.id_intento = ?
+              AND i.estado = 'EN_CURSO'
             """,
             resultado.puntaje(),
             intentoId
@@ -183,105 +194,11 @@ public class ResultadoConcursoService {
     // 5. GUARDAR RESPUESTA
     // ========================================
 
-    @Transactional(
-        noRollbackFor = ResponseStatusException.class
-    )
-    public void responder(
-            Long intentoId,
-            Long preguntaId,
-            Long opcionId) {
-
-        IntentoInfo intento = buscarIntento(
-            intentoId, true
-        );
-
-        if (!"EN_CURSO".equals(intento.estado())) {
-            throw new ResponseStatusException(
-                HttpStatus.CONFLICT,
-                "El intento ya esta cerrado"
-            );
-        }
-
-        if (intento.vencido()) {
-
-            cerrarIntento(intentoId);
-
-            throw new ResponseStatusException(
-                HttpStatus.CONFLICT,
-                "Tiempo agotado. Concurso finalizado"
-            );
-        }
-
-        Integer opcionValida = jdbc.queryForObject("""
-            SELECT COUNT(*)
-
-            FROM concurso_preguntas cp
-
-            JOIN preguntas p
-                ON p.id_pregunta = cp.id_pregunta
-
-            JOIN opciones o
-                ON o.id_pregunta = p.id_pregunta
-
-            WHERE cp.id_concurso = ?
-              AND cp.id_pregunta = ?
-              AND o.id_opcion = ?
-              AND p.activa = TRUE
-            """,
-            Integer.class,
-            intento.idConcurso(),
-            preguntaId,
-            opcionId
-        );
-
-        if (opcionValida == null || opcionValida == 0) {
-            throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "Pregunta u opcion no valida"
-            );
-        }
-
-        // Segunda comprobacion del plazo
-        // antes de registrar la respuesta.
-        Integer guardada = jdbc.update("""
-            INSERT INTO respuestas_concurso
-                (id_intento, id_pregunta, id_opcion)
-            SELECT ?, ?, ?
-            FROM intentos_concurso i
-            JOIN concursos c
-                ON c.id_concurso = i.id_concurso
-            WHERE i.id_intento = ?
-              AND i.estado = 'EN_CURSO'
-              AND NOW() < DATE_ADD(
-                  i.inicio_en,
-                  INTERVAL c.duracion_minutos MINUTE
-              )
-            ON DUPLICATE KEY UPDATE
-                id_opcion = VALUES(id_opcion),
-                respondida_en = CURRENT_TIMESTAMP
-            """,
-            intentoId,
-            preguntaId,
-            opcionId,
-            intentoId
-        );
-
-        if (guardada == 0) {
-            // Puede ser una respuesta sin cambios,
-            // o que el plazo haya vencido.
-            IntentoInfo actual = buscarIntento(
-                intentoId, false
-            );
-
-            if (actual.vencido()) {
-                cerrarIntento(intentoId);
-
-                throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Tiempo agotado. Concurso finalizado"
-                );
-            }
-        }
+    // La ruta antigua no puede saltarse los tiempos ni las penalizaciones.
+    @Transactional
+    public void responder(Long intentoId, Long preguntaId, Long opcionId) {
+        throw new ResponseStatusException(HttpStatus.CONFLICT,
+          "Usa el control individual de preguntas del concurso");
     }
 
     // ========================================
@@ -302,6 +219,20 @@ public class ResultadoConcursoService {
             );
         }
 
+        // No admitir finalizacion prematura de un concurso activo.
+        if (!intento.vencido()) {
+            Integer pendientes = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM concurso_preguntas cp
+                JOIN preguntas p ON p.id_pregunta=cp.id_pregunta
+                LEFT JOIN control_preguntas_concurso pc
+                  ON pc.id_intento=? AND pc.id_pregunta=cp.id_pregunta
+                WHERE cp.id_concurso=? AND p.activa=1
+                  AND (pc.id_control IS NULL OR pc.estado='ACTIVA')
+                """,Integer.class,intentoId,intento.idConcurso());
+            if (pendientes != null && pendientes > 0)
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                  "Todavia hay preguntas pendientes");
+        }
         return cerrarIntento(intentoId);
     }
 
