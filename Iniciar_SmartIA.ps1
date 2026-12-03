@@ -72,10 +72,11 @@ try {
         catch { Start-Sleep -Seconds 1 }
     }
     if (-not $listo) { throw 'Spring Boot no respondió en el puerto 8081.' }
-    Write-Host 'SmartIA web: http://127.0.0.1:8000  |  Emulador Android: http://10.0.2.2:8081'
+    Write-Host 'SmartIA web: http://127.0.0.1:8000  |  Emulador Android: http://10.0.2.2:8000'
     & $python backend/administracion-django/manage.py runserver 127.0.0.1:8000 --noreload
 } finally {
     if (-not $spring.HasExited) { Stop-Process -Id $spring.Id }
     Remove-Item Env:SMARTIA_ADMIN_PASSWORD,Env:GEMINI_API_KEY,Env:DB_PASSWORD -ErrorAction SilentlyContinue
 }
+
 
